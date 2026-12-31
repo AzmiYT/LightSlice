@@ -895,6 +895,10 @@ function fire() {
         target.position.set((Math.random() > .5 ? 1 : -1) * (10 + Math.random() * 3), -1, -18 - Math.random() * 95);
         target.rotation.set(0, 0, 0);
         target.position.y = -1;
+        // Clear the previous takedown pose before this NPC returns to the street.
+        for (const limb of target.userData.limbs) limb.rotation.set(0, 0, 0);
+        target.userData.phase = Math.random() * 6;
+        target.userData.direction = Math.random() > .5 ? 1 : -1;
         target.userData.hit = false;
         target.visible = true;
       }, 2200);
