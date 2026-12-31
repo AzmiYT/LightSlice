@@ -187,13 +187,21 @@ function createCity(mapId = 'rainy-city') {
 
   const windowGeometry = new THREE.BoxGeometry(.85, 1.25, .045);
   const windowMaterial = new THREE.MeshStandardMaterial({ color: 0x263b43, emissive: 0x6e827e, emissiveIntensity: .12, roughness: .38, metalness: .22 });
+  const reservedAvenues=[-48,-24,0,24,48],reservedCrossings=[-20,-56,-92,-128];
+  const buildingPlots=[-36,-12,12,36];
   for (let i = 0; i < qualitySettings.buildings; i++) {
-    const x = (Math.random() - .5) * 150;
-    const z = -25 - Math.random() * 145;
-    if (Math.abs(x) < 13) continue;
-    const w = 7 + Math.random() * 13;
-    const h = 12 + Math.random() * 48;
-    const d = 7 + Math.random() * 12;
+    // Pick a block interior, not an arbitrary world coordinate. Keep the full
+    // building footprint away from every road and intersection.
+    const plotX=buildingPlots[Math.floor(Math.random()*buildingPlots.length)];
+    const plotZ=-38-Math.floor(Math.random()*4)*36;
+    const x=plotX+(Math.random()-.5)*2.2;
+    const z=plotZ+(Math.random()-.5)*3.5;
+    const w=7+Math.random()*3.5;
+    const h=12+Math.random()*38;
+    const d=9+Math.random()*5;
+    const onAvenue=reservedAvenues.some(roadX=>Math.abs(x-roadX)<(w/2+5.8));
+    const onCrossing=reservedCrossings.some(roadZ=>Math.abs(z-roadZ)<(d/2+5.8));
+    if(onAvenue||onCrossing)continue;
     const building = new THREE.Mesh(
       new THREE.BoxGeometry(w, h, d),
       createMaterial(new THREE.Color().setHSL(map.buildingHue + (Math.random() - .5) * .08, map.buildingSat, map.buildingLight + Math.random() * .16))
@@ -230,10 +238,17 @@ function createCity(mapId = 'rainy-city') {
 
 function createCityGrid(mapId){
  const asphalt=new THREE.MeshStandardMaterial({color:mapId==='coastal-district'?0x303d40:0x252d31,roughness:.82}),paint=createMaterial(0xd1c7a6);
- for(const x of [-42,-21,0,21,42]){const road=new THREE.Mesh(new THREE.PlaneGeometry(12,190),asphalt);road.rotation.x=-Math.PI/2;road.position.set(x,-.965,-72);scene.add(road);}
- for(const z of [-22,-58,-94,-130]){const road=new THREE.Mesh(new THREE.PlaneGeometry(112,12),asphalt);road.rotation.x=-Math.PI/2;road.position.set(0,-.958,z);scene.add(road);for(let x=-52;x<53;x+=5){const dash=new THREE.Mesh(new THREE.PlaneGeometry(3,.18),paint);dash.rotation.x=-Math.PI/2;dash.position.set(x,-.936,z);scene.add(dash);}}
+ const avenueXs=[-48,-24,0,24,48],crossingZs=[-20,-56,-92,-128];
+ // Wide, continuous streets are reserved first; all buildings sit inside the blocks between them.
+ for(const x of avenueXs){const road=new THREE.Mesh(new THREE.PlaneGeometry(10,190),asphalt);road.rotation.x=-Math.PI/2;road.position.set(x,-.965,-72);scene.add(road);for(let z=-155;z<-4;z+=14){const dash=new THREE.Mesh(new THREE.PlaneGeometry(.16,5),paint);dash.rotation.x=-Math.PI/2;dash.position.set(x,-.94,z);scene.add(dash);}}
+ for(const z of crossingZs){const road=new THREE.Mesh(new THREE.PlaneGeometry(112,10),asphalt);road.rotation.x=-Math.PI/2;road.position.set(0,-.958,z);scene.add(road);for(let x=-52;x<53;x+=5){const dash=new THREE.Mesh(new THREE.PlaneGeometry(3,.18),paint);dash.rotation.x=-Math.PI/2;dash.position.set(x,-.936,z);scene.add(dash);}for(let x=-5.5;x<=5.5;x+=1.5){const stripe=new THREE.Mesh(new THREE.PlaneGeometry(.85,4),paint);stripe.rotation.x=-Math.PI/2;stripe.position.set(x,-.92,z-5.7);scene.add(stripe);}}
  const palettes={'rainy-city':[0x53646a,0x6c7779,0x8a9290],'industrial-zone':[0x53595a,0x665b4c,0x777268],'coastal-district':[0x9b9b85,0x718a89,0x8d7660]},colors=palettes[mapId]||palettes['rainy-city'];
- for(let bx=-1;bx<=1;bx++)for(let bz=0;bz<4;bz++)for(const side of [-1,1]){const x=bx*31+side*8,z=-40-bz*36,w=12+(bz%2)*3,h=15+(bz%3)*8,d=17;const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),createMaterial(colors[(bz+bx+4)%3]));b.position.set(x,h/2-1,z);scene.add(b);const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.2,.35,d+.2),createMaterial(0x3b4548));roof.position.set(x,h-.8,z);scene.add(roof);}
+ const blockXs=[-36,-12,12,36],blockZs=[-38,-74,-110,-146];
+ for(let bx=0;bx<blockXs.length;bx++)for(let bz=0;bz<blockZs.length;bz++){
+   const x=blockXs[bx],z=blockZs[bz],w=9.5+(bz%2)*1.2,h=14+(bz%3)*8,d=16;
+   const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),createMaterial(colors[(bz+bx)%3]));b.position.set(x,h/2-1,z);scene.add(b);
+   const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.2,.35,d+.2),createMaterial(0x3b4548));roof.position.set(x,h-.8,z);scene.add(roof);
+ }
 }
 function createShootingPosition(kind) {
   if (positionRig) {
