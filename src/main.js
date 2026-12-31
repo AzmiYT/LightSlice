@@ -36,6 +36,7 @@ const keys = new Set();
 const targets = [];
 const vehicles = [];
 let rainGeometry, rainPositions, rainVelocities, rainStreaks;
+let lightningLight, nextLightningAt = 0, lightningStartedAt = 0;
 const raycaster = new THREE.Raycaster();
 const clock = new THREE.Clock();
 const finalScore = document.querySelector('#final-score');
@@ -78,6 +79,11 @@ function createCity() {
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   scene.add(sun);
+
+  lightningLight = new THREE.DirectionalLight(0xdceeff, 0);
+  lightningLight.position.set(18, 45, -55);
+  scene.add(lightningLight);
+  nextLightningAt = performance.now() + 6500 + Math.random() * 9000;
 
   const roof = new THREE.Mesh(new THREE.BoxGeometry(24, 1, 22), createMaterial(0x59666a));
   roof.position.set(0, 0, 12);
@@ -222,6 +228,30 @@ function createStreetDetails() {
   }
 }
 
+
+function updateLightning() {
+  if (!lightningLight) return;
+  const now = performance.now();
+  if (!lightningStartedAt && now >= nextLightningAt) {
+    lightningStartedAt = now;
+    nextLightningAt = now + 9000 + Math.random() * 13000;
+  }
+  if (!lightningStartedAt) return;
+
+  const elapsed = (now - lightningStartedAt) / 1000;
+  if (elapsed > .48) {
+    lightningLight.intensity = 0;
+    lightningStartedAt = 0;
+    return;
+  }
+
+  // Two uneven bursts mimic a distant lightning strike rather than a
+  // constant strobe. The short flashes briefly brighten the whole skyline.
+  let pulse = 0;
+  if (elapsed < .09) pulse = Math.sin((elapsed / .09) * Math.PI);
+  else if (elapsed > .16 && elapsed < .27) pulse = Math.sin(((elapsed - .16) / .11) * Math.PI) * .72;
+  lightningLight.intensity = pulse * 3.8;
+}
 
 function createRain() {
   // Lightweight camera-following rain: enough streaks to sell the weather,
@@ -676,6 +706,7 @@ function animate() {
   const delta = Math.min(clock.getDelta(), .05);
 
   updateRain(delta);
+  updateLightning();
 
   if (started) {
     updateSessionTimer();
