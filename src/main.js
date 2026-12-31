@@ -1093,7 +1093,6 @@ function updateHitEffects(delta) {
     effect.velocity.y -= 5 * delta;
     effect.mesh.position.addScaledVector(effect.velocity, delta);
     const fade = Math.max(0, 1 - effect.age / effect.life);
-    effect.mesh.material.opacity = fade * .9;
     effect.mesh.scale.setScalar(.5 + fade * .5);
     if (effect.age >= effect.life) {
       scene.remove(effect.mesh);
@@ -1359,6 +1358,7 @@ function fire(){
     createHitEffect(hit.point,headshot);
     playHitSound(headshot);
     targetsHit++;
+    registerContractHit();
     score+=points;
     scored+=points;
     window.setTimeout(()=>{target.visible=false;},620);
@@ -1393,15 +1393,11 @@ function endSession() {
   const accuracy = shotsFired ? Math.round((targetsHit / shotsFired) * 100) : 0;
   profile.bestScore = Math.max(profile.bestScore, score);
   saveProfile();
-  profile.bestScore = Math.max(profile.bestScore, score);
-  saveProfile();
   finalScore.textContent = String(score);
   finalAccuracy.textContent = `${accuracy}%`;
   finalHits.textContent = String(targetsHit);
   finalShots.textContent = String(shotsFired);
   finalTime.textContent = updateSessionTimer() || '00:00';
-  const systemSummary = document.querySelector('#final-systems');
-  if (systemSummary) systemSummary.textContent = '₦' + sessionCredits.toLocaleString() + ' earned · ' + sessionContracts + ' contracts completed · best ' + profile.bestScore + ' pts';
   const systemSummary = document.querySelector('#final-systems');
   if (systemSummary) systemSummary.textContent = '₦' + sessionCredits.toLocaleString() + ' earned · ' + sessionContracts + ' contracts completed · best ' + profile.bestScore + ' pts';
   resultsScreen.hidden = false;
@@ -1522,7 +1518,6 @@ startButton.addEventListener('click', () => {
     for(const id of weaponOrder)weaponAmmo[id]=WEAPONS[id].magazine;
     ammo=WEAPONS[activeWeapon].magazine;updateWeaponHud();
     sessionStartedAt=performance.now();
-    sessionCredits=0; sessionContracts=0; combo=0; comboTimer=0; resetContract();
     sessionCredits=0; sessionContracts=0; combo=0; comboTimer=0; resetContract();
     pausedAt = 0;
     pausedDuration = 0;
