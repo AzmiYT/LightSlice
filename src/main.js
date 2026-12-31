@@ -152,6 +152,7 @@ function createCity(mapId = 'rainy-city') {
 
   createStreetDetails();
   createMapLandmarks(mapId);
+  createWorldProps(mapId);
   createTraffic();
   createRain();
 
@@ -373,6 +374,112 @@ function createStreetDetails() {
       crown.castShadow = true;
       scene.add(crown);
     }
+  }
+}
+
+
+function createWorldProps(mapId) {
+  const mat=(color,roughness=.72,metalness=.05)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+  const addBox=(x,y,z,w,h,d,color,options={})=>{
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,options.roughness??.72,options.metalness??.05));
+    mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh;
+  };
+  const addCylinder=(x,y,z,r,h,color)=>{
+    const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,10),mat(color));
+    mesh.position.set(x,y,z);mesh.castShadow=true;scene.add(mesh);return mesh;
+  };
+
+  // Crosswalks and junction markings make the street read as a connected place.
+  for(const z of [-42,-88,-126]){
+    for(let x=-7.2;x<=7.2;x+=1.8)addBox(x,-.905,z,.92,.035,4.2,0xbfc5c1,{roughness:.9});
+    for(const side of [-1,1]){
+      addBox(side*9.1,-.91,z,1.8,.035,5.4,0x9b9f99,{roughness:.9});
+      addCylinder(side*8.2,.15,z-4,.11,.3,0x343b3d);
+      addCylinder(side*8.2,.15,z+4,.11,.3,0x343b3d);
+    }
+  }
+
+  // Street furniture: shelters, benches, bins, bollards and signal poles.
+  for(const z of [-34,-76,-118]){
+    const side=z===-76?1:-1;
+    const x=side*12.2;
+    addBox(x,.12,z,3.8,.22,1.6,0x555d5e);
+    addBox(x,.95,z-.72,3.8,.08,.08,0x39494c);
+    addBox(x,.95,z+.72,3.8,.08,.08,0x39494c);
+    for(const dx of [-1.8,1.8])addBox(x+dx,1.15,z,.08,2.1,.08,0x354448);
+    addBox(x,2.15,z,4,.12,1.8,0x6f9297,{roughness:.28,metalness:.22});
+    addBox(x,.58,z,2.7,.12,.55,0x6a5948);
+    addBox(x+side*2.5,.42,z+.2,.62,.84,.62,mapId==='industrial-zone'?0x596064:0x34484a);
+    addBox(x-side*2.5,.42,z-.2,.62,.84,.62,0x3f4b4d);
+  }
+  for(const z of [-28,-58,-104,-132]){
+    for(const side of [-1,1]){
+      const x=side*8.5;
+      addCylinder(x,.48,z,.12,.96,0x3d4748);
+      addBox(x,.98,z,.48,.2,.48,mapId==='coastal-district'?0x397d79:0x8c6c4d);
+    }
+  }
+
+  // Traffic signals at the marked junctions.
+  for(const z of [-42,-88,-126]){
+    for(const side of [-1,1]){
+      const x=side*9.8;
+      addCylinder(x,2.15,z-3,.09,4.3,0x30383a);
+      addBox(x,4.05,z-3,.48,1.12,.38,0x202729);
+      for(let i=0;i<3;i++){
+        const lamp=new THREE.Mesh(new THREE.SphereGeometry(.115,8,8),new THREE.MeshBasicMaterial({color:[0xd94c42,0xe0b64e,0x61b77b][i]}));
+        lamp.position.set(x,4.38-i*.32,z-2.78);scene.add(lamp);
+      }
+    }
+  }
+
+  // Each district gets a distinct street-level identity, not just a sky tint.
+  if(mapId==='industrial-zone'){
+    for(const z of [-32,-64,-96,-128]){
+      addBox(-12.8,1.2,z,1.1,2.4,1.1,0x8b5d3d);
+      addBox(-12.8,2.5,z,1.25,.18,1.25,0xb77a43);
+      addBox(12.8,.9,z,1.8,1.8,1.8,0x4b5659,{metalness:.45});
+      addCylinder(12.8,2.1,z,.88,.12,0x929b9a);
+    }
+    for(const z of [-52,-108]){
+      addBox(-15,3.8,z,5,.18,.18,0xb46e3f,{metalness:.4});
+      addBox(-15,2.9,z,5,.18,.18,0xb46e3f,{metalness:.4});
+      for(let x=-17;x<=-13;x+=2)addCylinder(x,3.35,z,.06,1.2,0x555f61);
+    }
+  }else if(mapId==='coastal-district'){
+    for(const z of [-35,-62,-91,-120]){
+      addBox(-13,.15,z,3.8,.3,1.5,0x967653);
+      for(let x=-14.5;x<=-11.5;x+=1.5)addCylinder(x,.95,z,.07,1.6,0xe0d0a7);
+      addBox(-13,1.72,z,4,.12,.12,0xe0d0a7);
+      addBox(13,.55,z,1.2,1.1,1.2,0x397f91,{roughness:.35});
+    }
+    for(const z of [-48,-102]){
+      addBox(-15,2.8,z,5.5,.18,.18,0x9c7651);
+      for(let x=-17;x<=-13;x+=2)addCylinder(x,1.5,z,.07,2.8,0x765b43);
+    }
+  }else{
+    for(const z of [-36,-68,-100,-132]){
+      addBox(-13,.65,z,1.4,1.3,1.4,0x59666b);
+      addBox(-13,1.36,z,1.55,.12,1.55,0x879394);
+      addBox(13,.65,z,1.4,1.3,1.4,0x6c7778);
+      addBox(13,1.36,z,1.55,.12,1.55,0x879394);
+    }
+    for(const z of [-54,-112]){
+      addBox(-15,2.4,z,4,.14,.14,0x53666b);
+      addBox(-15,1.8,z,4,.14,.14,0x53666b);
+    }
+  }
+
+  // A more layered skyline beyond the playable street.
+  for(let i=0;i<14;i++){
+    const side=i%2===0?-1:1;
+    const x=side*(42+Math.random()*34);
+    const z=-28-Math.random()*125;
+    const width=9+Math.random()*10,height=18+Math.random()*42,depth=9+Math.random()*12;
+    const tower=new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),mat(mapId==='industrial-zone'?0x51595a:mapId==='coastal-district'?0x78969b:0x53646a,.9));
+    tower.position.set(x,height/2-1,z);tower.castShadow=true;scene.add(tower);
+    const roofline=addBox(x,height-.8,z,width+.25,.35,depth+.25,mapId==='industrial-zone'?0x3d4546:0x46565a);
+    roofline.castShadow=true;
   }
 }
 
@@ -1130,41 +1237,84 @@ function fire(){
   recoil=w.recoil;boltCycle=(activeWeapon==='sniper'||activeWeapon==='shotgun')?1:0;
   if(muzzleFlash){muzzleFlash.visible=true;window.setTimeout(()=>{if(muzzleFlash)muzzleFlash.visible=false;},65);}
   playShotSound();ejectShellCasing();
-  const origin=new THREE.Vector3();camera.getWorldPosition(origin);
-  const base=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
+
+  // Shoot through the exact centre of the rendered camera view. Scoped sniper
+  // shots are true centre hitscan; spread is applied in camera-space only to
+  // weapons that are meant to be inaccurate.
+  camera.updateMatrixWorld(true);
+  const origin=new THREE.Vector3();
+  camera.getWorldPosition(origin);
+  const base=new THREE.Vector3();
+  camera.getWorldDirection(base);
+  const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);
+  const up=new THREE.Vector3(0,1,0).applyQuaternion(camera.quaternion);
+  const spreadScale=scoped&&activeWeapon==='sniper'?0:(scoped?.22:1);
   const hits=[];
+  const candidates=targets.filter(t=>!t.userData.hit).concat(vehicles);
   for(let i=0;i<w.pellets;i++){
     const dir=base.clone();
-    dir.x+=(Math.random()-.5)*w.spread*ammoProfile.spread+windStrength*.000045*w.range;
-    dir.y+=(Math.random()-.5)*w.spread*ammoProfile.spread-.000018*w.range;
-    dir.normalize();raycaster.set(origin,dir);raycaster.far=w.range;
-    const found=raycaster.intersectObjects(targets.filter(t=>!t.userData.hit).concat(vehicles),true);
+    if(spreadScale>0){
+      dir.addScaledVector(right,(Math.random()-.5)*w.spread*ammoProfile.spread*spreadScale);
+      dir.addScaledVector(up,(Math.random()-.5)*w.spread*ammoProfile.spread*spreadScale);
+      dir.normalize();
+    }
+    raycaster.set(origin,dir);
+    raycaster.near=0;
+    raycaster.far=w.range;
+    const found=raycaster.intersectObjects(candidates,true);
     if(found.length)hits.push(found[0]);
   }
   raycaster.far=180;
-  const hit=hits.sort((x,y)=>x.distance-y.distance)[0];
-  showBulletTrail(hit?hit.point:origin.clone().addScaledVector(base,w.range));
-  if(hit){
-    let target=hit.object;while(target&&!targets.includes(target)&&!vehicles.includes(target))target=target.parent;
-    if(target&&vehicles.includes(target)){
+  hits.sort((x,y)=>x.distance-y.distance);
+  const firstHit=hits[0];
+  showBulletTrail(firstHit?firstHit.point:origin.clone().addScaledVector(base,w.range));
+
+  const processed=new Set();
+  let scored=0;
+  for(const hit of hits){
+    let target=hit.object;
+    while(target&&!targets.includes(target)&&!vehicles.includes(target))target=target.parent;
+    if(!target||processed.has(target))continue;
+    processed.add(target);
+    if(vehicles.includes(target)){
       const last=target.userData.lastHitAt||0;
-      if(now-last>900){target.userData.lastHitAt=now;createHitEffect(hit.point,false);score+=50;scoreLabel.textContent='SCORE '+String(score).padStart(3,'0');statusLabel.textContent='VEHICLE HIT +50';showHitMarker();return;}
+      if(now-last>900){
+        target.userData.lastHitAt=now;
+        createHitEffect(hit.point,false);
+        score+=50;scored+=50;
+      }
+      continue;
     }
-    if(target&&targets.includes(target)&&!target.userData.hit){
-      target.userData.hit=true;target.userData.hitAt=performance.now();target.userData.hitDirection=Math.random()>.5?1:-1;
-      const headshot=hit.object.userData.isHead===true;const points=Math.round((headshot?w.damage:Math.round(w.damage*.4))*ammoProfile.damage);
-      createHitEffect(hit.point,headshot);playHitSound(headshot);targetsHit++;updateStats();score+=points;
-      scoreLabel.textContent='SCORE '+String(score).padStart(3,'0');
-      statusLabel.textContent=headshot?'HEADSHOT +'+points:'TARGET HIT +'+points;showHitMarker();
-      window.setTimeout(()=>{target.visible=false;},620);
-      window.setTimeout(()=>{
-        target.position.set((Math.random()>.5?1:-1)*(10+Math.random()*3),-1,-18-Math.random()*95);
-        target.rotation.set(0,0,0);for(const limb of target.userData.limbs)limb.rotation.set(0,0,0);
-        target.userData.phase=Math.random()*6;target.userData.direction=Math.random()>.5?1:-1;target.userData.hit=false;target.visible=true;
-      },2200);return;
-    }
+    if(!targets.includes(target)||target.userData.hit)continue;
+    target.userData.hit=true;
+    target.userData.hitAt=now;
+    target.userData.hitDirection=Math.random()>.5?1:-1;
+    const headshot=hit.object.userData.isHead===true;
+    const points=Math.round((headshot?w.damage:Math.round(w.damage*.4))*ammoProfile.damage);
+    createHitEffect(hit.point,headshot);
+    playHitSound(headshot);
+    targetsHit++;
+    score+=points;
+    scored+=points;
+    window.setTimeout(()=>{target.visible=false;},620);
+    window.setTimeout(()=>{
+      target.position.set((Math.random()>.5?1:-1)*(10+Math.random()*3),-1,-18-Math.random()*95);
+      target.rotation.set(0,0,0);
+      for(const limb of target.userData.limbs)limb.rotation.set(0,0,0);
+      target.userData.phase=Math.random()*6;
+      target.userData.direction=Math.random()>.5?1:-1;
+      target.userData.hit=false;
+      target.visible=true;
+    },2200);
   }
-  statusLabel.textContent=w.pellets>1?'SHOTGUN BLAST':'SHOT FIRED';
+  if(scored>0){
+    updateStats();
+    scoreLabel.textContent='SCORE '+String(score).padStart(3,'0');
+    statusLabel.textContent=w.pellets>1?'SHOTGUN BLAST +'+scored:(firstHit?.object.userData.isHead?'HEADSHOT +'+scored:'TARGET HIT +'+scored);
+    showHitMarker();
+  }else{
+    statusLabel.textContent=w.pellets>1?'SHOTGUN BLAST':'SHOT FIRED';
+  }
 }
 function reload(){
   if(!started||reloadTimer>0||ammo===WEAPONS[activeWeapon].magazine)return;
