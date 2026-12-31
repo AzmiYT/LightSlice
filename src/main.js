@@ -1339,7 +1339,7 @@ function fire(){
   if(now-lastShotAt<w.delay)return;
   if(ammo<=0){statusLabel.textContent='OUT OF AMMO — PRESS R';return;}
   lastShotAt=now;ammo--;weaponAmmo[activeWeapon]=ammo;shotsFired++;updateAmmo();updateStats();
-  recoil=w.recoil;boltCycle=(activeWeapon==='sniper'||activeWeapon==='shotgun')?1:0;
+  recoil=w.recoil;boltCycle=1;
   if(muzzleFlash){muzzleFlash.visible=true;window.setTimeout(()=>{if(muzzleFlash)muzzleFlash.visible=false;},65);}
   playShotSound();ejectShellCasing();
 
@@ -1474,8 +1474,14 @@ function animate() {
       recoil=Math.max(0,recoil-delta*1.4);
       weaponSway=THREE.MathUtils.lerp(weaponSway,scoped ? .0015 : .004,delta*2);
       rifle.position.z=-.62+recoil+Math.sin(clock.elapsedTime*1.6)*weaponSway;
-      boltCycle = Math.max(0, boltCycle - delta * 3.2);
-      if (boltHandle) boltHandle.rotation.z = -Math.sin((1 - boltCycle) * Math.PI) * .95;
+      boltCycle = Math.max(0, boltCycle - delta * 5.5);
+      if (boltHandle) {
+        // Cycle the visible side mechanism on every weapon: AR charging handle
+        // and pistol slide both pull rearward, dip slightly, then return.
+        const cycle = Math.sin(boltCycle * Math.PI);
+        boltHandle.position.z = -.28 + cycle * .105;
+        boltHandle.position.y = .065 - cycle * .025;
+      }
       rifle.visible = !scoped;
     }
 
