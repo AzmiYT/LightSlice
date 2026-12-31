@@ -172,9 +172,29 @@ function createTarget(x, z, direction, speed) {
   const skinMaterial = createMaterial(0xc99470);
   const body = new THREE.Mesh(new THREE.CylinderGeometry(.32, .38, 1.05, 8), bodyMaterial);
   body.position.y = .85;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(.25, 12, 10), skinMaterial);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.25, 14, 12), skinMaterial);
   head.position.y = 1.55;
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(.095, .11, .16, 8), skinMaterial);
+  neck.position.y = 1.34;
+
+  // Hair and simple facial details make the silhouettes read more clearly at range.
+  const hairMaterial = createMaterial(0x302b28);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(.255, 12, 8), hairMaterial);
+  hair.position.set(0, 1.69, -.025);
+  hair.scale.set(1, .58, 1);
+  const eyeWhite = new THREE.MeshBasicMaterial({ color: 0xe8e3d8 });
+  const pupilMaterial = new THREE.MeshBasicMaterial({ color: 0x252525 });
+  const eyes = [];
+  for (const x of [-.085, .085]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(.027, 6, 6), eyeWhite);
+    eye.position.set(x, 1.58, .218);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(.012, 6, 6), pupilMaterial);
+    pupil.position.set(x, 1.58, .241);
+    eyes.push(eye, pupil);
+  }
+
   const darkClothes = createMaterial(0x303943);
+  const shoeMaterial = createMaterial(0x242629);
   const leftLeg = new THREE.Group();
   const rightLeg = new THREE.Group();
   leftLeg.position.set(-.17, .55, 0);
@@ -183,6 +203,9 @@ function createTarget(x, z, direction, speed) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(.2, .62, .23), darkClothes);
     mesh.position.y = -.31;
     leg.add(mesh);
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(.22, .12, .34), shoeMaterial);
+    shoe.position.set(0, -.59, .055);
+    leg.add(shoe);
   }
 
   const leftArm = new THREE.Group();
@@ -195,7 +218,7 @@ function createTarget(x, z, direction, speed) {
     arm.add(mesh);
   }
 
-  group.add(body, head, leftLeg, rightLeg, leftArm, rightArm);
+  group.add(body, neck, head, hair, ...eyes, leftLeg, rightLeg, leftArm, rightArm);
   group.position.set(x, -1, z);
   group.userData = {
     direction, speed, originX: x, hit: false, phase: Math.random() * 6,
