@@ -37,6 +37,7 @@ let combo = 0, comboTimer = 0, sessionCredits = 0, sessionContracts = 0, systems
 let selectedMode = 'contracts', modeTimeRemaining = 0, modeHits = 0, modeHeadshots = 0, dailyCompleted = false;
 const MODE_CONFIG = { contracts: { label: 'CONTRACT RUN', duration: 0 }, timeattack: { label: 'TIME ATTACK', duration: 120 }, precision: { label: 'PRECISION TRIAL', duration: 90 }, daily: { label: 'DAILY OPS', duration: 120 } };
 const dailyKey = (() => { const d = new Date(); return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-'); })();
+const dailyGoal = 10 + (Number(dailyKey.slice(-2)) % 6);
 let scoped = false;
 const WEAPONS = { sniper:{name:'M700 SNIPER',magazine:15,reload:2.15,delay:650,damage:250,pellets:1,spread:.0002,zoom:18,recoil:.16,range:260,automatic:false}, rifle:{name:'AR-15',magazine:30,reload:1.75,delay:115,damage:85,pellets:1,spread:.0045,zoom:34,recoil:.075,range:190,automatic:true}, pistol:{name:'9MM PISTOL',magazine:17,reload:1.35,delay:240,damage:100,pellets:1,spread:.006,zoom:48,recoil:.09,range:115,automatic:false}, shotgun:{name:'PUMP SHOTGUN',magazine:8,reload:2.4,delay:850,damage:70,pellets:8,spread:.035,zoom:52,recoil:.22,range:75,automatic:false} };
 const weaponOrder=['sniper','rifle','pistol','shotgun'];
@@ -1228,13 +1229,13 @@ function updateSessionTimer() {
 function getRecordKey(){return [(modeSelect?modeSelect.value:selectedMode),(difficultySelect?difficultySelect.value:selectedDifficulty),(mapSelect?mapSelect.value:'rainy-city')].join('|');}
 function refreshMenuProfile(){
   if(menuProfile)menuProfile.textContent='LVL '+profile.level+'  ·  ₦'+profile.credits.toLocaleString()+'  ·  BEST '+profile.bestScore.toLocaleString();
-  if(dailyCard){const done=profile.dailyClaimed===dailyKey;dailyCard.classList.toggle('is-complete',done);dailyCard.querySelector('[data-daily-status]').textContent=done?'COMPLETED TODAY':'12 TARGET HITS · 120 SECONDS';}
+  if(dailyCard){const done=profile.dailyClaimed===dailyKey;dailyCard.classList.toggle('is-complete',done);dailyCard.querySelector('[data-daily-status]').textContent=done?'COMPLETED TODAY':dailyGoal+' TARGET HITS · 120 SECONDS';}
   const recordNode=document.querySelector('#menu-record');const record=profile.records[getRecordKey()]||{score:0,accuracy:0};
   if(recordNode)recordNode.textContent='THIS SETUP BEST  '+record.score.toLocaleString()+' PTS  ·  '+record.accuracy+'% ACCURACY';
 }
 function refreshModeDescription(){
   if(!modeSelect||!modeDescription)return;
-  const descriptions={contracts:'Keep completing escalating contracts. Your session ends when you choose.',timeattack:'Two minutes. Earn the highest score you can before the clock runs out.',precision:'A 90-second headshot-focused run. Headshots earn a large score bonus.',daily:'A rotating daily operation: land 12 target hits in two minutes for a one-time reward.'};
+  const descriptions={contracts:'Keep completing escalating contracts. Your session ends when you choose.',timeattack:'Two minutes. Earn the highest score you can before the clock runs out.',precision:'A 90-second headshot-focused run. Headshots earn a large score bonus.',daily:'A rotating daily operation: land '+dailyGoal+' target hits in two minutes for a one-time reward.'};
   modeDescription.textContent=descriptions[modeSelect.value]||descriptions.contracts;
 }
 function recordSession(accuracy){
@@ -1246,7 +1247,7 @@ function registerModeHit(headshot){
   modeHits++;if(headshot)modeHeadshots++;
   if(selectedMode==='contracts'){registerContractHit();return;}
   combo++;comboTimer=5;addProgress(20+(headshot?15:0)+Math.min(combo,5)*3,25+(headshot?25:0));
-  if(selectedMode==='daily'&&!dailyCompleted&&modeHits>=12){dailyCompleted=true;profile.dailyClaimed=dailyKey;sessionContracts++;addProgress(250,800);statusLabel.textContent='DAILY OP COMPLETE · +₦800';refreshMenuProfile();}
+  if(selectedMode==='daily'&&!dailyCompleted&&modeHits>=dailyGoal){dailyCompleted=true;profile.dailyClaimed=dailyKey;sessionContracts++;addProgress(250,800);statusLabel.textContent='DAILY OP COMPLETE · +₦800';refreshMenuProfile();}
   updateSystemsHud();
 }
 function updateModeHud(){
@@ -1261,7 +1262,7 @@ function updateSystemsHud() {
   const panel = document.querySelector('#systems-panel');
   if (!panel) return;
   const set = (selector, value) => { const node = panel.querySelector(selector); if (node) node.textContent = value; };
-  set('[data-contract-progress]', selectedMode==='daily' ? Math.min(modeHits,12)+' / 12' : selectedMode==='contracts' ? contract.progress+' / '+contract.goal : modeHits+' HITS');
+  set('[data-contract-progress]', selectedMode==='daily' ? Math.min(modeHits,dailyGoal)+' / '+dailyGoal : selectedMode==='contracts' ? contract.progress+' / '+contract.goal : modeHits+' HITS');
   set('[data-contract-time]', selectedMode==='contracts' ? Math.ceil(contract.remaining)+'s' : Math.ceil(modeTimeRemaining)+'s');
   set('[data-wallet]', '₦' + profile.credits.toLocaleString());
   set('[data-rank]', 'LVL ' + profile.level + ' · ' + profile.xp + ' / ' + xpForNextLevel() + ' XP');
