@@ -10,6 +10,7 @@ const scopeOverlay = document.querySelector('#scope-overlay');
 const modeLabel = document.querySelector('#mode-label');
 const ammoLabel = document.querySelector('#ammo');
 const statusLabel = document.querySelector('#status');
+const sessionTimeLabel = document.querySelector('#session-time');
 const statsLabel = document.querySelector('#stats');
 const endSessionButton = document.querySelector('#end-session-button');
 const resultsScreen = document.querySelector('#results-screen');
@@ -21,6 +22,8 @@ let ammo = 5;
 let score = 0;
 let shotsFired = 0;
 let targetsHit = 0;
+let sessionStartedAt = 0;
+let lastTimerDisplay = '';
 let yaw = 0;
 let pitch = -0.12;
 let reloadTimer = 0;
@@ -36,6 +39,7 @@ const finalScore = document.querySelector('#final-score');
 const finalAccuracy = document.querySelector('#final-accuracy');
 const finalHits = document.querySelector('#final-hits');
 const finalShots = document.querySelector('#final-shots');
+const finalTime = document.querySelector('#final-time');
 const replayButton = document.querySelector('#replay-button');
 const scoreLabel = document.createElement('span');
 scoreLabel.id = 'score';
@@ -415,6 +419,23 @@ function updateStats() {
   statsLabel.textContent = `SHOTS ${shotsFired} · HITS ${targetsHit} · ACC ${accuracy}%`;
 }
 
+function formatDuration(milliseconds) {
+  const totalSeconds = Math.floor(milliseconds / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+function updateSessionTimer() {
+  if (!sessionStartedAt) return;
+  const formatted = formatDuration(performance.now() - sessionStartedAt);
+  if (formatted !== lastTimerDisplay) {
+    sessionTimeLabel.textContent = formatted;
+    lastTimerDisplay = formatted;
+  }
+  return formatted;
+}
+
 function setScope(value) {
   scoped = value;
   camera.fov = scoped ? 22 : 70;
@@ -496,6 +517,7 @@ function endSession() {
   finalAccuracy.textContent = `${accuracy}%`;
   finalHits.textContent = String(targetsHit);
   finalShots.textContent = String(shotsFired);
+  finalTime.textContent = updateSessionTimer() || '00:00';
   resultsScreen.hidden = false;
   hud.style.display = 'none';
   scopeOverlay.style.display = 'none';
@@ -509,6 +531,7 @@ function animate() {
   const delta = Math.min(clock.getDelta(), .05);
 
   if (started) {
+    updateSessionTimer();
     if (rifle) {
       recoil = Math.max(0, recoil - delta * .8);
       rifle.position.z = -.62 + recoil;
@@ -563,6 +586,7 @@ replayButton.addEventListener('click', () => window.location.reload());
 startButton.addEventListener('click', () => {
   if (!started) {
     started = true;
+    sessionStartedAt = performance.now();
     loading.style.display = 'none';
     hud.style.display = 'block';
     crosshair.style.display = 'block';
