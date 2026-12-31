@@ -15,58 +15,95 @@ let scene, camera, renderer;
 let started = false;
 let scoped = false;
 let ammo = 5;
+let score = 0;
+let yaw = 0;
+let pitch = -0.12;
+let reloadTimer = 0;
+let lastShotAt = 0;
 const keys = new Set();
+const targets = [];
+const raycaster = new THREE.Raycaster();
+const clock = new THREE.Clock();
+const scoreLabel = document.createElement('span');
+scoreLabel.id = 'score';
+scoreLabel.textContent = 'SCORE 000';
+document.querySelector('.hud-top').append(scoreLabel);
+
+const palette = [0xc77d58, 0x5f8794, 0x8d9b72, 0x8b789d, 0xc2a45e];
+
+function createMaterial(color) {
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.88 });
+}
 
 function createCity() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x9bb5bf);
-  scene.fog = new THREE.Fog(0x9bb5bf, 70, 260);
+  scene.fog = new THREE.Fog(0x9bb5bf, 90, 260);
 
   camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
   camera.position.set(0, 4, 14);
-  camera.lookAt(0, 5, -30);
+  updateCameraRotation();
 
   renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   game.insertBefore(renderer.domElement, loading);
 
-  const ambient = new THREE.HemisphereLight(0xdcecf0, 0x46515a, 2.0);
-  scene.add(ambient);
+  scene.add(new THREE.HemisphereLight(0xdcecf0, 0x46515a, 2.0));
   const sun = new THREE.DirectionalLight(0xffe5c2, 2.4);
   sun.position.set(-35, 60, 25);
   sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
   scene.add(sun);
 
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(24, 1, 22), new THREE.MeshStandardMaterial({ color: 0x59666a, roughness: 1 }));
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(24, 1, 22), createMaterial(0x59666a));
   roof.position.set(0, 0, 12);
   roof.receiveShadow = true;
   scene.add(roof);
 
-  const parapetMaterial = new THREE.MeshStandardMaterial({ color: 0x879394, roughness: 1 });
+  const parapetMaterial = createMaterial(0x879394);
   for (const [x, z, sx, sz] of [[0, 1, 24, .5], [0, 23, 24, .5], [-12, 12, .5, 22], [12, 12, .5, 22]]) {
     const wall = new THREE.Mesh(new THREE.BoxGeometry(sx, 1.5, sz), parapetMaterial);
     wall.position.set(x, 1.25, z);
     scene.add(wall);
   }
 
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x687b72, roughness: 1 }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), createMaterial(0x687b72));
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -1;
   ground.receiveShadow = true;
   scene.add(ground);
 
-  // A compact skyline to establish scale and a clear view from the rooftop.
+  // Main street and sidewalks give the rooftop a readable view of the targets.
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(18, 150), createMaterial(0x343d42));
+  road.rotation.x = -Math.PI / 2;
+  road.position.set(0, -0.97, -65);
+  scene.add(road);
+  for (const x of [-11, 11]) {
+    const pavement = new THREE.Mesh(new THREE.PlaneGeometry(4, 150), createMaterial(0x9b9b8b));
+    pavement.rotation.x = -Math.PI / 2;
+    pavement.position.set(x, -0.94, -65);
+    scene.add(pavement);
+  }
+  for (let z = -8; z > -135; z -= 12) {
+    const dash = new THREE.Mesh(new THREE.PlaneGeometry(.22, 5), createMaterial(0xd5c9a0));
+    dash.rotation.x = -Math.PI / 2;
+    dash.position.set(0, -0.92, z);
+    scene.add(dash);
+  }
+
   for (let i = 0; i < 34; i++) {
     const x = (Math.random() - .5) * 150;
     const z = -25 - Math.random() * 145;
+    if (Math.abs(x) < 13) continue;
     const w = 7 + Math.random() * 13;
     const h = 12 + Math.random() * 48;
     const d = 7 + Math.random() * 12;
     const building = new THREE.Mesh(
       new THREE.BoxGeometry(w, h, d),
-      new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(.52 + Math.random() * .08, .12, .27 + Math.random() * .22), roughness: .92 })
+      createMaterial(new THREE.Color().setHSL(.52 + Math.random() * .08, .12, .27 + Math.random() * .22))
     );
     building.position.set(x, h / 2 - 1, z);
     building.castShadow = true;
@@ -74,7 +111,40 @@ function createCity() {
     scene.add(building);
   }
 
-  // Distant, harmless target-like pedestrians will be added in a later gameplay pass.
+  createTargets();
+}
+
+function createTarget(x, z, direction, speed) {
+  const group = new THREE.Group();
+  const bodyMaterial = createMaterial(palette[Math.floor(Math.random() * palette.length)]);
+  const skinMaterial = createMaterial(0xc99470);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.32, .38, 1.05, 8), bodyMaterial);
+  body.position.y = .85;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.25, 12, 10), skinMaterial);
+  head.position.y = 1.55;
+  const legs = new THREE.Mesh(new THREE.BoxGeometry(.48, .65, .28), createMaterial(0x303943));
+  legs.position.y = .25;
+  group.add(body, head, legs);
+  group.position.set(x, -1, z);
+  group.userData = { direction, speed, originX: x, hit: false, phase: Math.random() * 6 };
+  scene.add(group);
+  targets.push(group);
+}
+
+function createTargets() {
+  for (let i = 0; i < 13; i++) {
+    const side = Math.random() > .5 ? 1 : -1;
+    const x = side * (10 + Math.random() * 3);
+    const z = -18 - Math.random() * 95;
+    createTarget(x, z, side * (Math.random() > .5 ? 1 : -1), .7 + Math.random() * .65);
+  }
+}
+
+function updateCameraRotation() {
+  if (!camera) return;
+  camera.rotation.order = 'YXZ';
+  camera.rotation.y = yaw;
+  camera.rotation.x = pitch;
 }
 
 function updateAmmo() {
@@ -83,24 +153,77 @@ function updateAmmo() {
 
 function setScope(value) {
   scoped = value;
-  camera.fov = scoped ? 24 : 70;
+  camera.fov = scoped ? 22 : 70;
   camera.updateProjectionMatrix();
   scopeOverlay.style.display = scoped ? 'block' : 'none';
   crosshair.style.display = scoped ? 'none' : 'block';
   modeLabel.textContent = scoped ? 'SCOPED' : 'HIP FIRE';
 }
 
+function fire() {
+  if (!started || document.pointerLockElement !== renderer.domElement || reloadTimer > 0) return;
+  const now = performance.now();
+  if (now - lastShotAt < 350) return;
+  lastShotAt = now;
+
+  if (ammo <= 0) {
+    statusLabel.textContent = 'OUT OF AMMO — PRESS R';
+    return;
+  }
+
+  ammo--;
+  updateAmmo();
+  raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+  const hit = raycaster.intersectObjects(targets.filter(target => !target.userData.hit), true)[0];
+
+  if (hit) {
+    const target = hit.object.parent;
+    if (target && targets.includes(target) && !target.userData.hit) {
+      target.userData.hit = true;
+      score += 100;
+      scoreLabel.textContent = `SCORE ${String(score).padStart(3, '0')}`;
+      statusLabel.textContent = 'TARGET HIT +100';
+      target.visible = false;
+      window.setTimeout(() => {
+        target.position.set((Math.random() > .5 ? 1 : -1) * (10 + Math.random() * 3), -1, -18 - Math.random() * 95);
+        target.userData.hit = false;
+        target.visible = true;
+      }, 2200);
+      return;
+    }
+  }
+  statusLabel.textContent = 'SHOT FIRED';
+}
+
+function reload() {
+  if (!started || reloadTimer > 0 || ammo === 5) return;
+  reloadTimer = 1.35;
+  statusLabel.textContent = 'RELOADING...';
+}
+
 function animate() {
   requestAnimationFrame(animate);
-  if (started && camera) {
-    const speed = 0.12;
-    if (keys.has('KeyA')) camera.position.x -= speed;
-    if (keys.has('KeyD')) camera.position.x += speed;
-    if (keys.has('KeyW')) camera.position.z -= speed;
-    if (keys.has('KeyS')) camera.position.z += speed;
-    camera.position.x = THREE.MathUtils.clamp(camera.position.x, -9, 9);
-    camera.position.z = THREE.MathUtils.clamp(camera.position.z, 4, 20);
+  const delta = Math.min(clock.getDelta(), .05);
+
+  if (started) {
+    if (reloadTimer > 0) {
+      reloadTimer -= delta;
+      if (reloadTimer <= 0) {
+        ammo = 5;
+        updateAmmo();
+        statusLabel.textContent = 'RELOADED';
+      }
+    }
+
+    for (const target of targets) {
+      if (target.userData.hit) continue;
+      target.position.x += target.userData.direction * target.userData.speed * delta;
+      target.position.x = THREE.MathUtils.clamp(target.position.x, -13.5, 13.5);
+      if (Math.abs(target.position.x) >= 13.4) target.userData.direction *= -1;
+      target.position.y = -1 + Math.sin(clock.elapsedTime * 5 + target.userData.phase) * .035;
+    }
   }
+
   renderer?.render(scene, camera);
 }
 
@@ -112,32 +235,45 @@ startButton.addEventListener('click', () => {
   hud.style.display = 'block';
   crosshair.style.display = 'block';
   statusLabel.textContent = 'ROOFTOP READY';
+  renderer.domElement.requestPointerLock?.();
+});
+
+document.addEventListener('pointerlockchange', () => {
+  if (!started) return;
+  if (document.pointerLockElement !== renderer.domElement) {
+    startScreen.style.display = 'flex';
+    startScreen.querySelector('h1').textContent = 'PAUSED';
+    startButton.textContent = 'RESUME';
+    hud.style.display = 'none';
+    setScope(false);
+  } else {
+    startScreen.style.display = 'none';
+    hud.style.display = 'block';
+  }
+});
+
+document.addEventListener('mousemove', event => {
+  if (!started || document.pointerLockElement !== renderer?.domElement) return;
+  const sensitivity = scoped ? .0011 : .002;
+  yaw -= event.movementX * sensitivity;
+  pitch -= event.movementY * sensitivity;
+  pitch = THREE.MathUtils.clamp(pitch, -1.25, .65);
+  updateCameraRotation();
 });
 
 game.addEventListener('contextmenu', event => event.preventDefault());
 game.addEventListener('mousedown', event => {
-  if (!started) return;
+  if (!started || document.pointerLockElement !== renderer.domElement) return;
   if (event.button === 2) setScope(true);
-  if (event.button === 0) {
-    if (ammo > 0) {
-      ammo--;
-      updateAmmo();
-      statusLabel.textContent = 'SHOT FIRED';
-    } else {
-      statusLabel.textContent = 'RELOAD';
-    }
-  }
+  if (event.button === 0) fire();
 });
 game.addEventListener('mouseup', event => {
   if (event.button === 2 && scoped) setScope(false);
 });
+
 window.addEventListener('keydown', event => {
   keys.add(event.code);
-  if (event.code === 'KeyR' && started) {
-    ammo = 5;
-    updateAmmo();
-    statusLabel.textContent = 'RELOADED';
-  }
+  if (event.code === 'KeyR') reload();
 });
 window.addEventListener('keyup', event => keys.delete(event.code));
 window.addEventListener('blur', () => keys.clear());
