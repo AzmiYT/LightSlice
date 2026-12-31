@@ -277,6 +277,56 @@ function updateRain(delta) {
   rainGeometry.attributes.position.needsUpdate = true;
 }
 
+function createTyreSpray(vehicle) {
+  const count = 36;
+  const positions = new Float32Array(count * 3);
+  const velocities = new Float32Array(count * 3);
+  const lives = new Float32Array(count);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const material = new THREE.PointsMaterial({
+    color: 0xb9cbd0, size: .11, transparent: true,
+    opacity: .48, depthWrite: false, sizeAttenuation: true
+  });
+  const spray = new THREE.Points(geometry, material);
+  spray.frustumCulled = false;
+  vehicle.add(spray);
+  vehicle.userData.spray = { positions, velocities, lives, geometry };
+  for (let i = 0; i < count; i++) resetSprayParticle(vehicle.userData.spray, i, true);
+}
+
+function resetSprayParticle(spray, index, initial = false) {
+  const offset = index * 3;
+  const side = Math.random() > .5 ? 1 : -1;
+  spray.positions[offset] = side * (.72 + Math.random() * .22);
+  spray.positions[offset + 1] = .18 + Math.random() * .18;
+  spray.positions[offset + 2] = .95 + Math.random() * .65;
+  spray.velocities[offset] = side * (.4 + Math.random() * 1.1);
+  spray.velocities[offset + 1] = .5 + Math.random() * 1.4;
+  spray.velocities[offset + 2] = .5 + Math.random() * 1.6;
+  spray.lives[index] = initial ? Math.random() * .45 : .28 + Math.random() * .42;
+}
+
+function updateTyreSpray(delta) {
+  for (const vehicle of vehicles) {
+    const spray = vehicle.userData.spray;
+    if (!spray) continue;
+    for (let i = 0; i < spray.lives.length; i++) {
+      const offset = i * 3;
+      spray.lives[i] -= delta;
+      if (spray.lives[i] <= 0) {
+        resetSprayParticle(spray, i);
+        continue;
+      }
+      spray.positions[offset] += spray.velocities[offset] * delta;
+      spray.positions[offset + 1] += spray.velocities[offset + 1] * delta;
+      spray.positions[offset + 2] += spray.velocities[offset + 2] * delta;
+      spray.velocities[offset + 1] -= 2.8 * delta;
+    }
+    spray.geometry.attributes.position.needsUpdate = true;
+  }
+}
+
 function createTraffic() {
   const vehicleColors = [0x9c5146, 0x526f83, 0xc4b78f, 0x454b50, 0x7c8b68];
   const tireMaterial = createMaterial(0x202326);
@@ -326,6 +376,7 @@ function createTraffic() {
     vehicle.position.set(lane, -1, -12 - i * 24);
     vehicle.rotation.y = direction > 0 ? Math.PI : 0;
     vehicle.userData = { speed: 8 + (i % 3) * 1.7, direction };
+    createTyreSpray(vehicle);
     scene.add(vehicle);
     vehicles.push(vehicle);
   }
@@ -642,6 +693,7 @@ function animate() {
       }
     }
 
+    updateTyreSpray(delta);
     for (const vehicle of vehicles) {
       vehicle.position.z += vehicle.userData.direction * vehicle.userData.speed * delta;
       if (vehicle.position.z < -145) vehicle.position.z = -8 - Math.random() * 18;
