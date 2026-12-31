@@ -87,9 +87,9 @@ function createCity(mapId = 'rainy-city') {
   scene.add(camera);
 
   renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.15));
   renderer.setSize(innerWidth, innerHeight);
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -100,7 +100,7 @@ function createCity(mapId = 'rainy-city') {
   const sun = new THREE.DirectionalLight(mapId === 'coastal-district' ? 0xffe2bb : 0xd2d9d5, 1.9);
   sun.position.set(-35, 60, 25);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(512, 512);
   scene.add(sun);
 
   lightningLight = new THREE.DirectionalLight(0xdceeff, 0);
