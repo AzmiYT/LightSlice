@@ -194,7 +194,7 @@ function createCity(mapId = 'rainy-city') {
   const windowGeometry = new THREE.BoxGeometry(.85, 1.25, .045);
   const windowMaterial = new THREE.MeshStandardMaterial({ color: 0x263b43, emissive: 0x6e827e, emissiveIntensity: .12, roughness: .38, metalness: .22 });
   const reservedAvenues=[-48,-24,0,24,48],reservedCrossings=[-20,-56,-92,-128];
-  const buildingPlots=[-36,-12,12,36];
+  const buildingPlots=[-36,36];
   for (let i = 0; i < qualitySettings.buildings; i++) {
     // Pick a block interior, not an arbitrary world coordinate. Keep the full
     // building footprint away from every road and intersection.
@@ -246,12 +246,12 @@ function createCityGrid(mapId){
  const asphalt=new THREE.MeshStandardMaterial({color:mapId==='coastal-district'?0x303d40:0x252d31,roughness:.82}),paint=createMaterial(0xd1c7a6);
  const avenueXs=[-48,-24,0,24,48],crossingZs=[-20,-56,-92,-128];
  // Wide, continuous streets are reserved first; all buildings sit inside the blocks between them.
- for(const x of avenueXs){const road=new THREE.Mesh(new THREE.PlaneGeometry(10,190),asphalt);road.rotation.x=-Math.PI/2;road.position.set(x,-.965,-72);scene.add(road);for(let z=-155;z<-4;z+=14){const dash=new THREE.Mesh(new THREE.PlaneGeometry(.16,5),paint);dash.rotation.x=-Math.PI/2;dash.position.set(x,-.94,z);scene.add(dash);}}
+ for(const x of avenueXs){const road=new THREE.Mesh(new THREE.PlaneGeometry(x===0?20:12,190),asphalt);road.rotation.x=-Math.PI/2;road.position.set(x,-.965,-72);scene.add(road);for(let z=-155;z<-4;z+=14){const dash=new THREE.Mesh(new THREE.PlaneGeometry(.16,5),paint);dash.rotation.x=-Math.PI/2;dash.position.set(x,-.94,z);scene.add(dash);}}
  for(const z of crossingZs){const road=new THREE.Mesh(new THREE.PlaneGeometry(112,10),asphalt);road.rotation.x=-Math.PI/2;road.position.set(0,-.958,z);scene.add(road);for(let x=-52;x<53;x+=5){const dash=new THREE.Mesh(new THREE.PlaneGeometry(3,.18),paint);dash.rotation.x=-Math.PI/2;dash.position.set(x,-.936,z);scene.add(dash);}for(let x=-5.5;x<=5.5;x+=1.5){const stripe=new THREE.Mesh(new THREE.PlaneGeometry(.85,4),paint);stripe.rotation.x=-Math.PI/2;stripe.position.set(x,-.92,z-5.7);scene.add(stripe);}}
  const palettes={'rainy-city':[0x53646a,0x6c7779,0x8a9290],'industrial-zone':[0x53595a,0x665b4c,0x777268],'coastal-district':[0x9b9b85,0x718a89,0x8d7660]},colors=palettes[mapId]||palettes['rainy-city'];
- const blockXs=[-36,-12,12,36],blockZs=[-38,-74,-110,-146];
+ const blockXs=[-36,36],blockZs=[-38,-74,-110,-146];
  for(let bx=0;bx<blockXs.length;bx++)for(let bz=0;bz<blockZs.length;bz++){
-   const x=blockXs[bx],z=blockZs[bz],w=9.5+(bz%2)*1.2,h=14+(bz%3)*8,d=16;
+   const x=blockXs[bx],z=blockZs[bz],w=10.5+(bz%2)*1.2,h=14+(bz%3)*8,d=16;
    const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),createMaterial(colors[(bz+bx)%3]));b.position.set(x,h/2-1,z);scene.add(b);
    const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.2,.35,d+.2),createMaterial(0x3b4548));roof.position.set(x,h-.8,z);scene.add(roof);
  }
@@ -266,14 +266,14 @@ function createShootingPosition(kind) {
     positionRig = null;
   }
   helicopterRotor = null;
-  camera.position.set(0,13.1,3.8);pitch=-.58;yaw=0;
+  camera.position.set(0,13.1,2.1);pitch=-.68;yaw=0;
   if(kind==='high'){
     positionRig=new THREE.Group();
     const tower=new THREE.Mesh(new THREE.BoxGeometry(22,30,22),createMaterial(0x59666b));tower.position.set(0,14,-34);positionRig.add(tower);
     const deck=new THREE.Mesh(new THREE.BoxGeometry(27,.8,27),createMaterial(0x879394));deck.position.set(0,29.4,-34);positionRig.add(deck);
     const railMat=createMaterial(0x9ba8a7);
     for(const [x,z,w,d] of [[0,-47,27,.35],[0,-21,27,.35],[-13.3,-34,.35,26],[13.3,-34,.35,26]]){const rail=new THREE.Mesh(new THREE.BoxGeometry(w,1.15,d),railMat);rail.position.set(x,30.35,z);positionRig.add(rail);}
-    scene.add(positionRig);camera.position.set(0,31.2,-17.5);pitch=-.52;
+    scene.add(positionRig);camera.position.set(0,31.2,-18.5);pitch=-.62;
   }else if(kind==='helicopter'){
     positionRig=new THREE.Group();
     const fuselage=new THREE.Mesh(new THREE.BoxGeometry(2.5,1.35,4.8),new THREE.MeshStandardMaterial({color:0x263b3b,metalness:.45,roughness:.42}));positionRig.add(fuselage);
@@ -284,7 +284,7 @@ function createShootingPosition(kind) {
     for(let i=0;i<2;i++){const blade=new THREE.Mesh(new THREE.BoxGeometry(.2,.06,8.5),bladeMat);blade.rotation.y=i*Math.PI/2;rotor.add(blade);}
     rotor.position.y=1.05;positionRig.add(rotor);helicopterRotor=rotor;
     const tailRotor=new THREE.Group(),ta=new THREE.Mesh(new THREE.BoxGeometry(.12,.06,1.8),bladeMat),tb=ta.clone();tb.rotation.z=Math.PI/2;tailRotor.add(ta,tb);tailRotor.position.set(.2,.55,6.25);positionRig.add(tailRotor);positionRig.userData.tailRotor=tailRotor;
-    positionRig.position.set(0,20,-4);scene.add(positionRig);camera.position.set(0,20.2,-6.9);pitch=-.48;
+    positionRig.position.set(0,20,-4);scene.add(positionRig);camera.position.set(0,20.2,-6.9);pitch=-.58;
   }else if(kind==='car'){
     positionRig=new THREE.Group();
     const paint=new THREE.MeshStandardMaterial({color:0x344c59,metalness:.55,roughness:.32}),glass=new THREE.MeshStandardMaterial({color:0x6f9299,metalness:.25,roughness:.18,transparent:true,opacity:.24,side:THREE.DoubleSide}),dark=createMaterial(0x171d20);
@@ -295,7 +295,7 @@ function createShootingPosition(kind) {
     const windshield=new THREE.Mesh(new THREE.PlaneGeometry(1.85,.85),glass);windshield.position.set(0,1.48,-.88);windshield.rotation.x=-.16;positionRig.add(windshield);
     const rearGlass=new THREE.Mesh(new THREE.PlaneGeometry(1.8,.75),glass);rearGlass.position.set(0,1.48,1.25);rearGlass.rotation.x=Math.PI+.16;positionRig.add(rearGlass);
     for(const x of [-1.28,1.28])for(const z of [-1.65,1.65]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.24,14),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.48,z);positionRig.add(wheel);}
-    positionRig.position.set(0,-1,-12);scene.add(positionRig);camera.position.set(0,2.05,-14.85);pitch=-.28;
+    positionRig.position.set(0,-1,-12);scene.add(positionRig);camera.position.set(0,2.05,-14.85);pitch=-.38;
   }
   camera.rotation.order='YXZ';updateCameraRotation();
 }
