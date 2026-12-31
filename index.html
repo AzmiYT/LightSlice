@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101820">
+  <meta name="description" content="Light Slice — a browser-based rooftop sniper sandbox.">
+  <title>Light Slice</title>
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <main id="game">
+    <div id="loading-screen">
+      <div class="loading-mark">LS</div>
+      <h1>LIGHT SLICE</h1>
+      <p>Preparing the rooftop...</p>
+    </div>
+    <div id="hud" aria-live="polite">
+      <div class="hud-top">
+        <span class="hud-title">LIGHT SLICE</span>
+        <span id="mode-label">HIP FIRE</span>
+      </div>
+      <div class="hud-bottom">
+        <span id="ammo">5 / 5</span>
+        <span id="status">READY</span>
+      </div>
+    </div>
+    <div id="crosshair" aria-hidden="true"></div>
+    <div id="scope-overlay" aria-hidden="true">
+      <div class="scope-ring"></div>
+      <div class="scope-crosshair"></div>
+    </div>
+    <div id="start-screen">
+      <h1>LIGHT SLICE</h1>
+      <p>A quiet rooftop. A city below. Take your time.</p>
+      <button id="start-button" type="button">ENTER ROOFTOP</button>
+      <p class="controls">WASD move · Mouse look · Right-click scope · Left-click fire · R reload · Esc pause</p>
+    </div>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
