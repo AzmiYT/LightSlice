@@ -195,11 +195,19 @@ function createCity(mapId = 'rainy-city') {
 
 
 function createMapLandmarks(mapId) {
-  const addBox = (x, y, z, w, h, d, color) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), createMaterial(color));
+  const addBox = (x, y, z, w, h, d, color, materialOptions = {}) => {
+    const material = new THREE.MeshStandardMaterial({ color, roughness: .72, ...materialOptions });
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
     mesh.position.set(x, y, z);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
+    scene.add(mesh);
+    return mesh;
+  };
+  const addCylinder = (x, y, z, radius, height, color, radialSegments = 12) => {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, radialSegments), createMaterial(color));
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
     scene.add(mesh);
     return mesh;
   };
@@ -216,6 +224,18 @@ function createMapLandmarks(mapId) {
         scene.add(cap);
         addBox(side * 18, 3, z - 8, 1.2, 6, 1.2, 0x8a5b3e);
       }
+    }
+    // A pair of gantry cranes and elevated pipe runs define the industrial skyline.
+    for (const z of [-48, -112]) {
+      addBox(-34, 12, z, 1.1, 24, 1.1, 0x4a5152);
+      addBox(-19, 12, z, 1.1, 24, 1.1, 0x4a5152);
+      addBox(-26.5, 24, z, 16, 1.1, 1.1, 0xb06b3e);
+      addBox(-26.5, 18, z, .35, 11, .35, 0x9c784d);
+      addBox(31, 5.2, z + 9, 18, .45, .45, 0x9c7047, { metalness: .55 });
+      for (const x of [24, 38]) addCylinder(x, 3.8, z + 9, .2, 3.2, 0x6a7778, 10);
+    }
+    for (let z = -20; z > -140; z -= 24) {
+      addBox(-15.8, 2.2, z, .45, .45, 7, 0x9b754d, { metalness: .45 });
     }
   } else if (mapId === 'coastal-district') {
     const palmTrunk = createMaterial(0x765b43);
@@ -236,7 +256,6 @@ function createMapLandmarks(mapId) {
         }
       }
     }
-    // A bright waterfront strip gives the coastal map a distinct horizon.
     const water = new THREE.Mesh(
       new THREE.PlaneGeometry(70, 150),
       new THREE.MeshStandardMaterial({ color: 0x397f91, roughness: .24, metalness: .18 })
@@ -244,9 +263,38 @@ function createMapLandmarks(mapId) {
     water.rotation.x = -Math.PI / 2;
     water.position.set(58, -1.02, -65);
     scene.add(water);
+
+    // A boardwalk, railings and small moored boats make the waterfront readable.
+    addBox(30, -.55, -72, 12, .5, 126, 0x927454);
+    for (const z of [-126, -98, -70, -42, -14]) {
+      for (const x of [24.3, 35.7]) addBox(x, .35, z, .18, 1.3, .18, 0xe0d0a7);
+      addBox(30, .9, z, 11.5, .12, .12, 0xe0d0a7);
+    }
+    for (const z of [-42, -88, -126]) {
+      const hull = addBox(52, -.15, z, 3.2, .65, 8, 0xe9e0c9);
+      hull.rotation.y = .08;
+      addBox(52, .55, z, 1.8, .8, 2.8, 0x477b89);
+      addCylinder(52, 2.6, z, .07, 4.2, 0xf1e9d5, 6);
+      const sail = new THREE.Mesh(new THREE.ConeGeometry(1.65, 3.4, 3), createMaterial(0xf0e8d6));
+      sail.position.set(52, 3.3, z);
+      sail.rotation.z = Math.PI / 2;
+      scene.add(sail);
+    }
+  } else {
+    // Downtown's signature clock tower and rooftop water tanks break up the skyline.
+    addBox(-31, 13, -78, 9, 28, 9, 0x59666b);
+    addBox(-31, 28, -78, 11, 2, 11, 0x38494e);
+    const clockFace = new THREE.Mesh(new THREE.CircleGeometry(2.1, 24), new THREE.MeshBasicMaterial({ color: 0xe5d7ad }));
+    clockFace.position.set(-31, 17, -73.35);
+    scene.add(clockFace);
+    addBox(-31, 19.2, -73.25, .12, 2.5, .08, 0x303b3d);
+    addBox(-30.1, 17, -73.2, 1.8, .12, .08, 0x303b3d);
+    for (const x of [-43, 39]) {
+      addCylinder(x, 7, -94, 2.4, 4.5, 0x53666b, 14);
+      addCylinder(x, 9.3, -94, 2.45, .2, 0x9aa5a2, 14);
+    }
   }
 }
-
 function createPuddles() {
   const puddleMaterial = new THREE.MeshStandardMaterial({
     color: 0x8ca9ad, roughness: .12, metalness: .28,
