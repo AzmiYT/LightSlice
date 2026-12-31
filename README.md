@@ -1,17 +1,27 @@
 # Light Slice
 
-A browser-based first-person rooftop sniper sandbox. This is a separate web project inspired by the core shooting concept of the original Light Slice.
+A browser-based first-person rooftop sniper sandbox with multiple locations, moving pedestrian targets, traffic and atmospheric weather.
 
-## Current prototype
+## Locations
 
-- Fixed rooftop vantage point overlooking a stylized city street.
-- First-person mouse-look with pointer lock.
+- **Rainy Downtown** — the original overcast city street, wet asphalt, rain and lightning.
+- **Industrial Zone** — a muted industrial district with storage tanks and factory-side structures.
+- **Coastal District** — a brighter waterfront setting with palm trees and a coastal horizon.
+
+Choose a location and difficulty before entering the session.
+
+## Gameplay
+
+- Fixed rooftop vantage point with first-person mouse-look.
 - Hold right-click to scope; left-click to fire.
+- Hold Shift while scoped to steady your aim temporarily.
 - Five-round magazine with reload on R.
-- Procedurally modelled first-person sniper rifle, recoil and generated firing audio.
-- Moving NPC targets with simple walking animations.
-- Raycast hit detection, hit feedback and score counter.
-- Local NPC behaviour; no AI API key required.
+- Moving pedestrian targets with hit reactions and varied appearances.
+- Body hits award 100 points; headshots award 250.
+- Session statistics, accuracy, score and end-of-session summary.
+- Shell ejection, casing bounce, bullet trails and impact particles.
+- Animated traffic, tyre spray, rain, lightning and delayed thunder.
+- Procedural rifle, reload, hit-confirmation and weather audio.
 
 ## Controls
 
@@ -19,6 +29,7 @@ A browser-based first-person rooftop sniper sandbox. This is a separate web proj
 | --- | --- |
 | Mouse | Look around |
 | Hold right-click | Scope |
+| Hold Shift while scoped | Steady aim |
 | Left-click | Fire |
 | R | Reload |
 | Esc | Pause / release mouse |
@@ -28,10 +39,11 @@ A browser-based first-person rooftop sniper sandbox. This is a separate web proj
 - Three.js (loaded from jsDelivr)
 - JavaScript modules
 - HTML and CSS
+- Web Audio API for generated sound effects
 
 ## Run locally
 
-Run a static server from the repository root, for example:
+Run a static server from the repository root:
 
 ```bash
 python -m http.server 8000
@@ -41,4 +53,4 @@ Then open http://localhost:8000.
 
 ## Status
 
-Early playable prototype. Visuals, animations, environment layout and gameplay feedback are still being developed.
+Playable browser prototype. The environments, NPC models, sound design and gameplay feedback are being iterated. Browser compatibility and performance still need hands-on testing across devices.
