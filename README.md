@@ -54,3 +54,9 @@ Then open http://localhost:8000.
 ## Status
 
 Playable browser prototype. The environments, NPC models, sound design and gameplay feedback are being iterated. Browser compatibility and performance still need hands-on testing across devices.
+
+
+### Latest environment and pedestrian polish
+
+- Added distinct location landmarks: a downtown clock tower, industrial gantry cranes and pipework, and a coastal boardwalk with boats.
+- Added pedestrian silhouette variety with backpacks, caps, and shoulder bags.
