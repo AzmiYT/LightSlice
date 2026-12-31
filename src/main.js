@@ -22,6 +22,9 @@ let started = false;
 let scoped = false;
 const WEAPONS = { sniper:{name:'M700 SNIPER',magazine:15,reload:2.15,delay:650,damage:250,pellets:1,spread:.0002,zoom:18,recoil:.16,range:260,automatic:false}, rifle:{name:'AR-15',magazine:30,reload:1.75,delay:115,damage:85,pellets:1,spread:.0045,zoom:34,recoil:.075,range:190,automatic:true}, pistol:{name:'9MM PISTOL',magazine:17,reload:1.35,delay:240,damage:100,pellets:1,spread:.006,zoom:48,recoil:.09,range:115,automatic:false}, shotgun:{name:'PUMP SHOTGUN',magazine:8,reload:2.4,delay:850,damage:70,pellets:8,spread:.035,zoom:52,recoil:.22,range:75,automatic:false} };
 const weaponOrder=['sniper','rifle','pistol','shotgun'];
+const AMMO_TYPES={standard:{spread:1,damage:1,label:'STANDARD'},precision:{spread:.58,damage:1.2,label:'PRECISION'},heavy:{spread:1.18,damage:1.35,label:'HEAVY'}};
+const ammoOrder=['standard','precision','heavy'];
+let activeAmmo='standard';
 const weaponAmmo={sniper:15,rifle:30,pistol:17,shotgun:8};
 let activeWeapon='sniper', ammo=15, isFiring=false, weaponSway=0, windStrength=(Math.random()-.5)*2;
 let score = 0;
@@ -1104,7 +1107,8 @@ function updateSessionTimer() {
   return formatted;
 }
 
-function updateWeaponHud(){ const w=WEAPONS[activeWeapon]; ammoLabel.textContent=ammo+' / '+w.magazine; modeLabel.textContent=(scoped?'SCOPED · ':'')+w.name; }
+function updateWeaponHud(){ const w=WEAPONS[activeWeapon]; ammoLabel.textContent=ammo+' / '+w.magazine; modeLabel.textContent=(scoped?'SCOPED · ':'')+w.name;
+  const label=document.querySelector('#weapon-label'); if(label)label.textContent=w.name+' · '+AMMO_TYPES[activeAmmo].label; }
 function switchWeapon(id){ if(!WEAPONS[id]||id===activeWeapon||reloadTimer>0)return; weaponAmmo[activeWeapon]=ammo; activeWeapon=id; ammo=weaponAmmo[id]; setScope(false); createRifle(); statusLabel.textContent='EQUIPPED '+WEAPONS[id].name; updateWeaponHud(); }
 function setScope(value) {
   scoped = value;
@@ -1119,7 +1123,7 @@ function setScope(value) {
 
 function fire(){
   if(!started||document.pointerLockElement!==renderer.domElement||reloadTimer>0)return;
-  const w=WEAPONS[activeWeapon],now=performance.now();
+  const w=WEAPONS[activeWeapon],ammoProfile=AMMO_TYPES[activeAmmo],now=performance.now();
   if(now-lastShotAt<w.delay)return;
   if(ammo<=0){statusLabel.textContent='OUT OF AMMO — PRESS R';return;}
   lastShotAt=now;ammo--;weaponAmmo[activeWeapon]=ammo;shotsFired++;updateAmmo();updateStats();
@@ -1131,20 +1135,24 @@ function fire(){
   const hits=[];
   for(let i=0;i<w.pellets;i++){
     const dir=base.clone();
-    dir.x+=(Math.random()-.5)*w.spread+windStrength*.000045*w.range;
-    dir.y+=(Math.random()-.5)*w.spread-.000018*w.range;
+    dir.x+=(Math.random()-.5)*w.spread*ammoProfile.spread+windStrength*.000045*w.range;
+    dir.y+=(Math.random()-.5)*w.spread*ammoProfile.spread-.000018*w.range;
     dir.normalize();raycaster.set(origin,dir);raycaster.far=w.range;
-    const found=raycaster.intersectObjects(targets.filter(t=>!t.userData.hit),true);
+    const found=raycaster.intersectObjects(targets.filter(t=>!t.userData.hit).concat(vehicles),true);
     if(found.length)hits.push(found[0]);
   }
   raycaster.far=180;
   const hit=hits.sort((x,y)=>x.distance-y.distance)[0];
   showBulletTrail(hit?hit.point:origin.clone().addScaledVector(base,w.range));
   if(hit){
-    let target=hit.object;while(target&&!targets.includes(target))target=target.parent;
-    if(target&&!target.userData.hit){
+    let target=hit.object;while(target&&!targets.includes(target)&&!vehicles.includes(target))target=target.parent;
+    if(target&&vehicles.includes(target)){
+      const last=target.userData.lastHitAt||0;
+      if(now-last>900){target.userData.lastHitAt=now;createHitEffect(hit.point,false);score+=50;scoreLabel.textContent='SCORE '+String(score).padStart(3,'0');statusLabel.textContent='VEHICLE HIT +50';showHitMarker();return;}
+    }
+    if(target&&targets.includes(target)&&!target.userData.hit){
       target.userData.hit=true;target.userData.hitAt=performance.now();target.userData.hitDirection=Math.random()>.5?1:-1;
-      const headshot=hit.object.userData.isHead===true;const points=headshot?w.damage:Math.round(w.damage*.4);
+      const headshot=hit.object.userData.isHead===true;const points=Math.round((headshot?w.damage:Math.round(w.damage*.4))*ammoProfile.damage);
       createHitEffect(hit.point,headshot);playHitSound(headshot);targetsHit++;updateStats();score+=points;
       scoreLabel.textContent='SCORE '+String(score).padStart(3,'0');
       statusLabel.textContent=headshot?'HEADSHOT +'+points:'TARGET HIT +'+points;showHitMarker();
@@ -1349,6 +1357,7 @@ window.addEventListener('keydown',event=>{
   if(event.code==='Digit3')switchWeapon('pistol');
   if(event.code==='Digit4')switchWeapon('shotgun');
   if(event.code==='KeyQ')switchWeapon(weaponOrder[(weaponOrder.indexOf(activeWeapon)+1)%weaponOrder.length]);
+  if(event.code==='KeyV'){activeAmmo=ammoOrder[(ammoOrder.indexOf(activeAmmo)+1)%ammoOrder.length];updateWeaponHud();statusLabel.textContent='AMMO: '+AMMO_TYPES[activeAmmo].label;}
 });
 window.addEventListener('keyup', event => keys.delete(event.code));
 window.addEventListener('blur', () => { keys.clear(); isFiring=false; });
