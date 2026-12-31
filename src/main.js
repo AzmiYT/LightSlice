@@ -26,7 +26,7 @@ const AMMO_TYPES={standard:{spread:1,damage:1,label:'STANDARD'},precision:{sprea
 const ammoOrder=['standard','precision','heavy'];
 let activeAmmo='standard';
 const weaponAmmo={sniper:15,rifle:30,pistol:17,shotgun:8};
-let activeWeapon='sniper', ammo=15, isFiring=false, weaponSway=0, windStrength=(Math.random()-.5)*2;
+let activeWeapon='sniper', ammo=15, isFiring=false, weaponSway=0, windStrength=(Math.random()-.5)*2, scopeZoom=18;
 let score = 0;
 let shotsFired = 0;
 let targetsHit = 0;
@@ -1107,12 +1107,12 @@ function updateSessionTimer() {
   return formatted;
 }
 
-function updateWeaponHud(){ const w=WEAPONS[activeWeapon]; ammoLabel.textContent=ammo+' / '+w.magazine; modeLabel.textContent=(scoped?'SCOPED · ':'')+w.name;
+function updateWeaponHud(){ const w=WEAPONS[activeWeapon]; ammoLabel.textContent=ammo+' / '+w.magazine; modeLabel.textContent=scoped?('SCOPED · '+scopeZoom+'° · '+w.name):w.name;
   const label=document.querySelector('#weapon-label'); if(label)label.textContent=w.name+' · '+AMMO_TYPES[activeAmmo].label; }
-function switchWeapon(id){ if(!WEAPONS[id]||id===activeWeapon||reloadTimer>0)return; weaponAmmo[activeWeapon]=ammo; activeWeapon=id; ammo=weaponAmmo[id]; setScope(false); createRifle(); statusLabel.textContent='EQUIPPED '+WEAPONS[id].name; updateWeaponHud(); }
+function switchWeapon(id){ if(!WEAPONS[id]||id===activeWeapon||reloadTimer>0)return; weaponAmmo[activeWeapon]=ammo; activeWeapon=id; ammo=weaponAmmo[id]; scopeZoom=WEAPONS[id].zoom; setScope(false); createRifle(); statusLabel.textContent='EQUIPPED '+WEAPONS[id].name; updateWeaponHud(); }
 function setScope(value) {
   scoped = value;
-  camera.fov = scoped ? WEAPONS[activeWeapon].zoom : 70;
+  camera.fov = scoped ? scopeZoom : 70;
   camera.updateProjectionMatrix();
   scopeOverlay.style.display = scoped ? 'block' : 'none';
   crosshair.style.display = scoped ? 'none' : 'block';
@@ -1339,6 +1339,7 @@ document.addEventListener('mousemove', event => {
 });
 
 game.addEventListener('contextmenu', event => event.preventDefault());
+game.addEventListener('wheel',event=>{if(!scoped||!started)return;event.preventDefault();scopeZoom=THREE.MathUtils.clamp(scopeZoom+Math.sign(event.deltaY)*2,8,65);camera.fov=scopeZoom;camera.updateProjectionMatrix();updateWeaponHud();},{passive:false});
 game.addEventListener('mousedown', event => {
   if (!started || document.pointerLockElement !== renderer.domElement) return;
   if (event.button === 2) setScope(true);
