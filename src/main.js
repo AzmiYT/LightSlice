@@ -5,6 +5,7 @@ const loading = document.querySelector('#loading-screen');
 const startScreen = document.querySelector('#start-screen');
 const startButton = document.querySelector('#start-button');
 const difficultySelect = document.querySelector('#difficulty-select');
+const mapSelect = document.querySelector('#map-select');
 const hud = document.querySelector('#hud');
 const crosshair = document.querySelector('#crosshair');
 const scopeOverlay = document.querySelector('#scope-overlay');
@@ -61,10 +62,16 @@ function createMaterial(color) {
   return new THREE.MeshStandardMaterial({ color, roughness: 0.88 });
 }
 
-function createCity() {
+function createCity(mapId = 'rainy-city') {
+  const mapPresets = {
+    'rainy-city': { sky: 0x849ba4, fog: 0x849ba4, ground: 0x687b72, road: 0x29363b, buildingHue: .54, buildingSat: .12, buildingLight: .34, fogNear: 82, fogFar: 235 },
+    'industrial-zone': { sky: 0x9a8978, fog: 0x9a8978, ground: 0x625f58, road: 0x292c2d, buildingHue: .08, buildingSat: .16, buildingLight: .29, fogNear: 65, fogFar: 205 },
+    'coastal-district': { sky: 0x83b3c2, fog: 0x83b3c2, ground: 0x78918a, road: 0x344247, buildingHue: .49, buildingSat: .2, buildingLight: .43, fogNear: 95, fogFar: 270 }
+  };
+  const map = mapPresets[mapId] || mapPresets['rainy-city'];
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x849ba4);
-  scene.fog = new THREE.Fog(0x849ba4, 82, 235);
+  scene.background = new THREE.Color(map.sky);
+  scene.fog = new THREE.Fog(map.fog, map.fogNear, map.fogFar);
 
   camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
   camera.position.set(0, 4, 14);
@@ -76,10 +83,13 @@ function createCity() {
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
   game.insertBefore(renderer.domElement, loading);
 
-  scene.add(new THREE.HemisphereLight(0xc7d9df, 0x3d4a50, 1.65));
-  const sun = new THREE.DirectionalLight(0xd2d9d5, 1.65);
+  scene.add(new THREE.HemisphereLight(mapId === 'industrial-zone' ? 0xd8bda2 : 0xc7d9df, 0x3d4a50, 1.45));
+  const sun = new THREE.DirectionalLight(mapId === 'coastal-district' ? 0xffe2bb : 0xd2d9d5, 1.9);
   sun.position.set(-35, 60, 25);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
@@ -102,7 +112,7 @@ function createCity() {
     scene.add(wall);
   }
 
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), createMaterial(0x687b72));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), createMaterial(map.ground));
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -1;
   ground.receiveShadow = true;
@@ -110,7 +120,7 @@ function createCity() {
 
   // Main street and sidewalks give the rooftop a readable view of the targets.
   const wetRoadMaterial = new THREE.MeshStandardMaterial({
-    color: 0x29363b, roughness: .24, metalness: .16
+    color: map.road, roughness: .24, metalness: .16
   });
   const road = new THREE.Mesh(new THREE.PlaneGeometry(18, 150), wetRoadMaterial);
   road.rotation.x = -Math.PI / 2;
@@ -133,6 +143,7 @@ function createCity() {
   }
 
   createStreetDetails();
+  createMapLandmarks(mapId);
   createTraffic();
   createRain();
 
@@ -145,7 +156,7 @@ function createCity() {
     const d = 7 + Math.random() * 12;
     const building = new THREE.Mesh(
       new THREE.BoxGeometry(w, h, d),
-      createMaterial(new THREE.Color().setHSL(.52 + Math.random() * .08, .12, .27 + Math.random() * .22))
+      createMaterial(new THREE.Color().setHSL(map.buildingHue + (Math.random() - .5) * .08, map.buildingSat, map.buildingLight + Math.random() * .16))
     );
     building.position.set(x, h / 2 - 1, z);
     building.castShadow = true;
@@ -157,6 +168,59 @@ function createCity() {
   createRifle();
 }
 
+
+function createMapLandmarks(mapId) {
+  const addBox = (x, y, z, w, h, d, color) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), createMaterial(color));
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+    return mesh;
+  };
+
+  if (mapId === 'industrial-zone') {
+    const metal = new THREE.MeshStandardMaterial({ color: 0x596064, metalness: .58, roughness: .5 });
+    for (const side of [-1, 1]) {
+      for (let z = -28; z > -132; z -= 34) {
+        const tank = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 5.5, 16), metal);
+        tank.position.set(side * 24, 1.75, z);
+        scene.add(tank);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(2.22, 2.22, .22, 16), createMaterial(0x85877f));
+        cap.position.set(side * 24, 4.6, z);
+        scene.add(cap);
+        addBox(side * 18, 3, z - 8, 1.2, 6, 1.2, 0x8a5b3e);
+      }
+    }
+  } else if (mapId === 'coastal-district') {
+    const palmTrunk = createMaterial(0x765b43);
+    const frondMaterial = createMaterial(0x477b61);
+    for (const side of [-1, 1]) {
+      for (let z = -24; z > -140; z -= 27) {
+        const x = side * 20;
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.2, .34, 5.4, 8), palmTrunk);
+        trunk.position.set(x, 1.7, z);
+        trunk.rotation.z = side * -.07;
+        scene.add(trunk);
+        for (let i = 0; i < 6; i++) {
+          const frond = new THREE.Mesh(new THREE.ConeGeometry(.16, 2.8, 5), frondMaterial);
+          frond.position.set(x + Math.cos(i * Math.PI / 3) * 1.1, 4.25, z + Math.sin(i * Math.PI / 3) * 1.1);
+          frond.rotation.z = Math.cos(i * Math.PI / 3) * .9;
+          frond.rotation.x = Math.sin(i * Math.PI / 3) * .9;
+          scene.add(frond);
+        }
+      }
+    }
+    // A bright waterfront strip gives the coastal map a distinct horizon.
+    const water = new THREE.Mesh(
+      new THREE.PlaneGeometry(70, 150),
+      new THREE.MeshStandardMaterial({ color: 0x397f91, roughness: .24, metalness: .18 })
+    );
+    water.rotation.x = -Math.PI / 2;
+    water.position.set(58, -1.02, -65);
+    scene.add(water);
+  }
+}
 
 function createPuddles() {
   const puddleMaterial = new THREE.MeshStandardMaterial({
@@ -1116,7 +1180,7 @@ window.addEventListener('resize', () => {
 });
 
 try {
-  createCity();
+  createCity(mapSelect?.value || 'rainy-city');
   loading.style.display = 'none';
   animate();
 } catch (error) {
