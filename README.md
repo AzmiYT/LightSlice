@@ -92,7 +92,7 @@ Playable browser prototype. The environments, NPC models, sound design and gamep
 - Refined animated front menu, profile summary, daily operation card, session results and responsive layouts.
 - Four modes: Contract Run, Time Attack (120 seconds), Precision Trial (90 seconds) and Daily Ops (120 seconds).
 - Precision Trial gives headshots a larger score multiplier.
-- Daily Ops asks for 12 target hits and grants a one-time daily reward, using the browser's local calendar date.
+- Daily Ops rotates its target-hit requirement each local calendar day and grants a one-time daily reward.
 - Personal best score and accuracy records are tracked separately for each mode, difficulty and location.
 - Session results identify new personal bests and show mode hits and headshots.
 - Profile progression and records are stored locally in the browser.
