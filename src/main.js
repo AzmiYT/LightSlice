@@ -97,6 +97,8 @@ function createCity() {
     scene.add(dash);
   }
 
+  createStreetDetails();
+
   for (let i = 0; i < 34; i++) {
     const x = (Math.random() - .5) * 150;
     const z = -25 - Math.random() * 145;
@@ -116,6 +118,52 @@ function createCity() {
 
   createTargets();
   createRifle();
+}
+
+
+function createStreetDetails() {
+  const poleMaterial = createMaterial(0x303b3d);
+  const lampMaterial = new THREE.MeshStandardMaterial({
+    color: 0xffe3a1, emissive: 0xffc96a, emissiveIntensity: 1.2
+  });
+  const trunkMaterial = createMaterial(0x665044);
+  const leafMaterials = [0x617b5c, 0x758b61, 0x8a9868].map(createMaterial);
+
+  // Streetlights sit beyond the sidewalks so they don't obstruct the NPC lanes.
+  for (const side of [-1, 1]) {
+    for (let z = -18; z > -130; z -= 28) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(.09, .13, 5.4, 8), poleMaterial);
+      pole.position.set(side * 14.2, 1.7, z);
+      pole.castShadow = true;
+      scene.add(pole);
+
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(.9, .1, .12), poleMaterial);
+      arm.position.set(side * 13.8, 4.25, z);
+      scene.add(arm);
+
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(.48, .13, .3), lampMaterial);
+      lamp.position.set(side * 13.35, 4.16, z);
+      scene.add(lamp);
+    }
+
+    // Small trees add scale and colour without crowding the target paths.
+    for (let z = -30; z > -130; z -= 32) {
+      const x = side * 18;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.18, .25, 2.1, 7), trunkMaterial);
+      trunk.position.set(x, .05, z);
+      trunk.castShadow = true;
+      scene.add(trunk);
+
+      const crown = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(1.35, 1),
+        leafMaterials[Math.floor(Math.random() * leafMaterials.length)]
+      );
+      crown.position.set(x, 1.65, z);
+      crown.scale.set(1, 1.15, 1);
+      crown.castShadow = true;
+      scene.add(crown);
+    }
+  }
 }
 
 function createTarget(x, z, direction, speed) {
@@ -357,6 +405,7 @@ function animate() {
       target.position.x += target.userData.direction * target.userData.speed * delta;
       target.position.x = THREE.MathUtils.clamp(target.position.x, -13.5, 13.5);
       if (Math.abs(target.position.x) >= 13.4) target.userData.direction *= -1;
+      target.rotation.y = target.userData.direction > 0 ? Math.PI / 2 : -Math.PI / 2;
       target.position.y = -1 + Math.sin(clock.elapsedTime * 5 + target.userData.phase) * .035;
       const stride = Math.sin(clock.elapsedTime * target.userData.speed * 7 + target.userData.phase) * .48;
       const [leftLeg, rightLeg, leftArm, rightArm] = target.userData.limbs;
