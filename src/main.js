@@ -810,6 +810,7 @@ endSessionButton.addEventListener('click', endSession);
 replayButton.addEventListener('click', () => window.location.reload());
 
 startButton.addEventListener('click', () => {
+  try { ensureAudioContext(); } catch (error) { /* Audio is optional. */ }
   if (!started) {
     selectedDifficulty = difficultySelect.value;
     const difficultySettings = {
