@@ -382,13 +382,19 @@ function fire() {
     while (target && !targets.includes(target)) target = target.parent;
     if (target && !target.userData.hit) {
       target.userData.hit = true;
+      target.userData.hitAt = performance.now();
+      target.userData.hitDirection = Math.random() > .5 ? 1 : -1;
       score += 100;
       scoreLabel.textContent = `SCORE ${String(score).padStart(3, '0')}`;
       statusLabel.textContent = 'TARGET HIT +100';
       showHitMarker();
-      target.visible = false;
+      window.setTimeout(() => {
+        target.visible = false;
+      }, 620);
       window.setTimeout(() => {
         target.position.set((Math.random() > .5 ? 1 : -1) * (10 + Math.random() * 3), -1, -18 - Math.random() * 95);
+        target.rotation.set(0, 0, 0);
+        target.position.y = -1;
         target.userData.hit = false;
         target.visible = true;
       }, 2200);
@@ -424,7 +430,16 @@ function animate() {
     }
 
     for (const target of targets) {
-      if (target.userData.hit) continue;
+      if (target.userData.hit) {
+        const hitAge = (performance.now() - target.userData.hitAt) / 1000;
+        const reaction = THREE.MathUtils.clamp(hitAge / .62, 0, 1);
+        target.rotation.z = target.userData.hitDirection * Math.sin(reaction * Math.PI * .5) * .72;
+        target.position.y = -1 - reaction * .58;
+        const [hitLeftLeg, hitRightLeg, hitLeftArm, hitRightArm] = target.userData.limbs;
+        hitLeftArm.rotation.x = -.9 * reaction;
+        hitRightArm.rotation.x = -.9 * reaction;
+        continue;
+      }
       target.position.x += target.userData.direction * target.userData.speed * delta;
       target.position.x = THREE.MathUtils.clamp(target.position.x, -13.5, 13.5);
       if (Math.abs(target.position.x) >= 13.4) target.userData.direction *= -1;
