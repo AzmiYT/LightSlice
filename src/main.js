@@ -33,6 +33,7 @@ let lastShotAt = 0;
 let rifle, muzzleFlash, boltHandle, boltCycle = 0, recoil = 0;
 let audioContext;
 let rainAudioStarted = false;
+let rainAudioGain, windAudioGain, windGustClock = 0;
 const keys = new Set();
 const targets = [];
 const vehicles = [];
@@ -572,31 +573,43 @@ function startRainAmbience() {
 
     const rainSource = context.createBufferSource();
     const rainFilter = context.createBiquadFilter();
-    const rainGain = context.createGain();
+    rainAudioGain = context.createGain();
     rainSource.buffer = buffer;
     rainSource.loop = true;
     rainFilter.type = 'bandpass';
     rainFilter.frequency.value = 1850;
     rainFilter.Q.value = .42;
-    rainGain.gain.value = .026;
-    rainSource.connect(rainFilter).connect(rainGain).connect(context.destination);
+    rainAudioGain.gain.value = .026;
+    rainSource.connect(rainFilter).connect(rainAudioGain).connect(context.destination);
     rainSource.start();
 
     // A quieter low-frequency layer gives the rainfall some outdoor depth.
     const windSource = context.createBufferSource();
     const windFilter = context.createBiquadFilter();
-    const windGain = context.createGain();
+    windAudioGain = context.createGain();
     windSource.buffer = buffer;
     windSource.loop = true;
     windFilter.type = 'lowpass';
     windFilter.frequency.value = 260;
-    windGain.gain.value = .012;
-    windSource.connect(windFilter).connect(windGain).connect(context.destination);
+    windAudioGain.gain.value = .012;
+    windSource.connect(windFilter).connect(windAudioGain).connect(context.destination);
     windSource.start();
     rainAudioStarted = true;
   } catch (error) {
     // Atmospheric audio is optional and must never block the session.
   }
+}
+
+function updateWindGust(delta) {
+  if (!rainAudioStarted || !audioContext || audioContext.state !== 'running') return;
+  windGustClock += delta;
+  // Slow, irregular gusts subtly swell the wind and rain bed.
+  const swell = .5 + .5 * Math.sin(windGustClock * .43 + Math.sin(windGustClock * .17) * 1.8);
+  const rainLevel = .022 + swell * .009;
+  const windLevel = .006 + swell * .012;
+  const now = audioContext.currentTime;
+  rainAudioGain.gain.setTargetAtTime(rainLevel, now, .8);
+  windAudioGain.gain.setTargetAtTime(windLevel, now, 1.1);
 }
 
 function playThunderSound() {
@@ -949,6 +962,7 @@ function animate() {
 
   updateRain(delta);
   updateLightning();
+  updateWindGust(delta);
   if (started) {
     updateShellCasings(delta);
     updateHitEffects(delta);
