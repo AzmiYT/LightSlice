@@ -5,8 +5,8 @@ A browser-based first-person rooftop sniper sandbox with multiple locations, mov
 ## Locations
 
 - **Rainy Downtown** — the original overcast city street, wet asphalt, rain and lightning.
-- **Industrial Zone** — a muted industrial district with storage tanks and factory-side structures.
-- **Coastal District** — a brighter waterfront setting with palm trees and a coastal horizon.
+- **Industrial Zone** — a muted industrial district with storage tanks, gantry cranes and elevated pipework.
+- **Coastal District** — a brighter waterfront setting with palm trees, a waterfront boardwalk and moored boats.
 
 Choose a location and difficulty before entering the session.
 
@@ -16,7 +16,7 @@ Choose a location and difficulty before entering the session.
 - Hold right-click to scope; left-click to fire.
 - Hold Shift while scoped to steady your aim temporarily.
 - 15-round magazine with reload on R.
-- Moving pedestrian targets with hit reactions and varied appearances.
+- 18 moving pedestrian targets with hit reactions, varied clothing and accessories.
 - Body hits award 100 points; headshots award 250.
 - Session statistics, accuracy, score and end-of-session summary.
 - Shell ejection, casing bounce, bullet trails and impact particles.
