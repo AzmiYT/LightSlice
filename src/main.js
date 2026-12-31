@@ -32,6 +32,7 @@ let reloadTimer = 0;
 let lastShotAt = 0;
 let rifle, muzzleFlash, recoil = 0;
 let audioContext;
+let rainAudioStarted = false;
 const keys = new Set();
 const targets = [];
 const vehicles = [];
@@ -546,6 +547,44 @@ function ensureAudioContext() {
   return audioContext;
 }
 
+function startRainAmbience() {
+  if (rainAudioStarted) return;
+  try {
+    const context = ensureAudioContext();
+    const length = context.sampleRate * 3;
+    const buffer = context.createBuffer(1, length, context.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) samples[i] = Math.random() * 2 - 1;
+
+    const rainSource = context.createBufferSource();
+    const rainFilter = context.createBiquadFilter();
+    const rainGain = context.createGain();
+    rainSource.buffer = buffer;
+    rainSource.loop = true;
+    rainFilter.type = 'bandpass';
+    rainFilter.frequency.value = 1850;
+    rainFilter.Q.value = .42;
+    rainGain.gain.value = .026;
+    rainSource.connect(rainFilter).connect(rainGain).connect(context.destination);
+    rainSource.start();
+
+    // A quieter low-frequency layer gives the rainfall some outdoor depth.
+    const windSource = context.createBufferSource();
+    const windFilter = context.createBiquadFilter();
+    const windGain = context.createGain();
+    windSource.buffer = buffer;
+    windSource.loop = true;
+    windFilter.type = 'lowpass';
+    windFilter.frequency.value = 260;
+    windGain.gain.value = .012;
+    windSource.connect(windFilter).connect(windGain).connect(context.destination);
+    windSource.start();
+    rainAudioStarted = true;
+  } catch (error) {
+    // Atmospheric audio is optional and must never block the session.
+  }
+}
+
 function playThunderSound() {
   // Thunder is deliberately delayed after the flash and built from filtered
   // noise, giving it a soft distant roll instead of another sharp gunshot.
@@ -810,7 +849,7 @@ endSessionButton.addEventListener('click', endSession);
 replayButton.addEventListener('click', () => window.location.reload());
 
 startButton.addEventListener('click', () => {
-  try { ensureAudioContext(); } catch (error) { /* Audio is optional. */ }
+  try { ensureAudioContext(); startRainAmbience(); } catch (error) { /* Audio is optional. */ }
   if (!started) {
     selectedDifficulty = difficultySelect.value;
     const difficultySettings = {
