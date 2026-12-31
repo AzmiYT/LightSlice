@@ -23,6 +23,14 @@
         <span id="mode-label">HIP FIRE</span>
         <button id="end-session-button" type="button">END SESSION</button>
       </div>
+      <aside id="systems-panel" aria-live="polite">
+        <div class="system-heading">CONTRACT</div>
+        <div>Progress <strong data-contract-progress>0 / 3</strong></div>
+        <div>Time <strong data-contract-time>90s</strong></div>
+        <div data-combo>NO STREAK</div>
+        <div data-wallet>₦0</div>
+        <div data-rank>LVL 1 · 0 / 250 XP</div>
+      </aside>
       <div class="hud-bottom">
         <span id="weapon-label">M700 SNIPER</span>
         <span id="ammo">15 / 15</span>
@@ -37,6 +45,7 @@
     <div id="results-screen" hidden>
       <h1>SESSION COMPLETE</h1>
       <p>Your rooftop session summary</p>
+      <p id="final-systems">0 earned · 0 contracts completed</p>
       <div class="results-grid">
         <div><span>SCORE</span><strong id="final-score">0</strong></div>
         <div><span>ACCURACY</span><strong id="final-accuracy">0%</strong></div>
@@ -54,6 +63,13 @@
           <option value="relaxed">Relaxed</option>
           <option value="standard" selected>Standard</option>
           <option value="expert">Expert</option>
+        </select>
+      </label>
+      <label class="difficulty-picker" for="graphics-select">GRAPHICS
+        <select id="graphics-select">
+          <option value="low">Low · best performance</option>
+          <option value="medium" selected>Medium · balanced</option>
+          <option value="high">High · visual quality</option>
         </select>
       </label>
       <label class="difficulty-picker" for="map-select">LOCATION
