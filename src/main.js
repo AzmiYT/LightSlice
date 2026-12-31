@@ -616,6 +616,38 @@ function createTarget(x, z, direction, speed) {
   }
 
   group.add(body, neck, head, hair, ...eyes, leftLeg, rightLeg, leftArm, rightArm);
+
+  // Small silhouette accessories make pedestrians easier to distinguish at range.
+  const accessoryRoll = Math.random();
+  if (accessoryRoll < .22) {
+    const bagMaterial = createMaterial([0x3c4b4c, 0x6b5944, 0x343b48][Math.floor(Math.random() * 3)]);
+    const backpack = new THREE.Mesh(new THREE.BoxGeometry(.42, .52, .2), bagMaterial);
+    backpack.position.set(0, .91, -.28);
+    group.add(backpack);
+    for (const side of [-1, 1]) {
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(.07, .48, .07), bagMaterial);
+      strap.position.set(side * .23, 1.05, -.12);
+      group.add(strap);
+    }
+  } else if (accessoryRoll < .4) {
+    const capMaterial = createMaterial([0x303d4b, 0x7a493b, 0x4c654d][Math.floor(Math.random() * 3)]);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(.265, 10, 7), capMaterial);
+    cap.position.set(0, 1.76, 0);
+    cap.scale.set(1, .3, 1);
+    group.add(cap);
+    const brim = new THREE.Mesh(new THREE.BoxGeometry(.34, .045, .2), capMaterial);
+    brim.position.set(0, 1.72, .23);
+    group.add(brim);
+  } else if (accessoryRoll < .52) {
+    const bagMaterial = createMaterial(0x4a4034);
+    const satchel = new THREE.Mesh(new THREE.BoxGeometry(.3, .34, .16), bagMaterial);
+    satchel.position.set(.48, .83, .08);
+    group.add(satchel);
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(.055, .7, .055), bagMaterial);
+    strap.position.set(.25, 1.12, .04);
+    strap.rotation.z = -.48;
+    group.add(strap);
+  }
   group.position.set(x, -1, z);
   group.userData = {
     direction, speed, originX: x, hit: false, phase: Math.random() * 6,
