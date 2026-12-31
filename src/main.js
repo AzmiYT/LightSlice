@@ -1228,7 +1228,7 @@ function animate() {
       const swayY = Math.sin(breath * .82 + .7) * .00065 * swayScale;
       camera.rotation.y = yaw + swayX;
       camera.rotation.x = pitch + swayY;
-      modeLabel.textContent = steady ? 'STEADY AIM' : 'SCOPED';
+      modeLabel.textContent = (steady ? 'STEADY AIM · ' : 'SCOPED · ') + scopeZoom + '°';
     } else if (camera) {
       updateCameraRotation();
     }
