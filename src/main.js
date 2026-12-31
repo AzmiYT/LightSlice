@@ -1115,6 +1115,7 @@ function setScope(value) {
   modeLabel.textContent = scoped ? 'SCOPED' : 'HIP FIRE';
   if (rifle) rifle.visible = !scoped;
   updateWeaponHud();
+}
 
 function fire(){
   if(!started||document.pointerLockElement!==renderer.domElement||reloadTimer>0)return;
