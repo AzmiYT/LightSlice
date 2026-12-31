@@ -622,6 +622,30 @@ function playThunderSound() {
   }
 }
 
+function playHitSound(headshot = false) {
+  if (!audioContext || audioContext.state !== 'running') return;
+  try {
+    const now = audioContext.currentTime;
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    const filter = audioContext.createBiquadFilter();
+    oscillator.type = headshot ? 'sine' : 'triangle';
+    const startFrequency = headshot ? 920 : 480;
+    oscillator.frequency.setValueAtTime(startFrequency, now);
+    oscillator.frequency.exponentialRampToValueAtTime(headshot ? 520 : 210, now + .11);
+    filter.type = 'lowpass';
+    filter.frequency.value = headshot ? 1500 : 850;
+    gain.gain.setValueAtTime(.0001, now);
+    gain.gain.exponentialRampToValueAtTime(headshot ? .12 : .075, now + .006);
+    gain.gain.exponentialRampToValueAtTime(.0001, now + .16);
+    oscillator.connect(filter).connect(gain).connect(audioContext.destination);
+    oscillator.start(now);
+    oscillator.stop(now + .18);
+  } catch (error) {
+    // Hit confirmation is optional audio feedback.
+  }
+}
+
 function playShotSound() {
   try {
     ensureAudioContext();
@@ -743,6 +767,7 @@ function fire() {
       target.userData.hitDirection = Math.random() > .5 ? 1 : -1;
       const headshot = hit.object.userData.isHead === true;
       const points = headshot ? 250 : 100;
+      playHitSound(headshot);
       targetsHit++;
       updateStats();
       score += points;
