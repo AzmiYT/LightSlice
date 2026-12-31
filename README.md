@@ -74,8 +74,9 @@ Playable browser prototype. The environments, NPC models, sound design and gamep
 
 ## Performance and graphics
 - Choose Low, Medium or High graphics before starting.
-- Lower presets reduce rain, buildings, targets and particle effects.
-- Medium disables real-time shadows; High enables reduced-resolution shadows.
+- Low reduces render resolution and visible rain; Medium balances resolution and weather density.
+- Medium disables real-time shadows; High enables reduced-resolution shadows and higher render resolution.
+- Graphics presets can be changed from the start menu before or during a session.
 - Building facade windows use instanced meshes to reduce draw calls.
 - Hit particles and shell casings share geometry/material resources and are capped.
 
