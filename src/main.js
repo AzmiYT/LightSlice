@@ -1248,7 +1248,7 @@ function fire(){
   camera.getWorldDirection(base);
   const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);
   const up=new THREE.Vector3(0,1,0).applyQuaternion(camera.quaternion);
-  const spreadScale=scoped&&activeWeapon==='sniper'?0:(scoped?.22:1);
+  const spreadScale=scoped&&activeWeapon==='sniper'?0:(scoped ? .22 : 1);
   const hits=[];
   const candidates=targets.filter(t=>!t.userData.hit).concat(vehicles);
   for(let i=0;i<w.pellets;i++){
