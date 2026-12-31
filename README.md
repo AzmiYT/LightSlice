@@ -71,3 +71,18 @@ Playable browser prototype. The environments, NPC models, sound design and gamep
 
 - Added distinct location landmarks: a downtown clock tower, industrial gantry cranes and pipework, and a coastal boardwalk with boats.
 - Added pedestrian silhouette variety with backpacks, caps, and shoulder bags.
+
+## Performance and graphics
+- Choose Low, Medium or High graphics before starting.
+- Lower presets reduce rain, buildings, targets and particle effects.
+- Medium disables real-time shadows; High enables reduced-resolution shadows.
+- Building facade windows use instanced meshes to reduce draw calls.
+- Hit particles and shell casings share geometry/material resources and are capped.
+
+## Game systems
+- Timed contracts with increasing target counts and payouts.
+- Credits and XP are earned for confirmed target hits and completed contracts.
+- Rank progression levels up as XP thresholds are reached.
+- Hit streaks grant escalating rewards and expire after a short pause.
+- Credits, XP, rank, completed contracts and personal best score persist locally.
+- Session results include earnings and completed contracts.
