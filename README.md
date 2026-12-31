@@ -15,7 +15,7 @@ Choose a location and difficulty before entering the session.
 - Fixed rooftop vantage point with first-person mouse-look.
 - Hold right-click to scope; left-click to fire.
 - Hold Shift while scoped to steady your aim temporarily.
-- Five-round magazine with reload on R.
+- 15-round magazine with reload on R.
 - Moving pedestrian targets with hit reactions and varied appearances.
 - Body hits award 100 points; headshots award 250.
 - Session statistics, accuracy, score and end-of-session summary.
