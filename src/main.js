@@ -20,7 +20,8 @@ const resultsScreen = document.querySelector('#results-screen');
 let scene, camera, renderer;
 let started = false;
 let scoped = false;
-let ammo = 5;
+const MAGAZINE_SIZE = 15;
+let ammo = MAGAZINE_SIZE;
 let score = 0;
 let shotsFired = 0;
 let targetsHit = 0;
@@ -1055,7 +1056,7 @@ function updateCameraRotation() {
 }
 
 function updateAmmo() {
-  ammoLabel.textContent = `${ammo} / 5`;
+  ammoLabel.textContent = `${ammo} / ${MAGAZINE_SIZE}`;
 }
 
 function updateStats() {
@@ -1158,8 +1159,8 @@ function fire() {
 }
 
 function reload() {
-  if (!started || reloadTimer > 0 || ammo === 5) return;
-  reloadTimer = 1.35;
+  if (!started || reloadTimer > 0 || ammo === MAGAZINE_SIZE) return;
+  reloadTimer = 1.8;
   statusLabel.textContent = 'RELOADING...';
   playReloadSound();
 }
@@ -1224,7 +1225,7 @@ function animate() {
     if (reloadTimer > 0) {
       reloadTimer -= delta;
       if (reloadTimer <= 0) {
-        ammo = 5;
+        ammo = MAGAZINE_SIZE;
         updateAmmo();
         statusLabel.textContent = 'RELOADED';
       }
