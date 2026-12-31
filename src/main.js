@@ -53,6 +53,13 @@ const targets = [];
 const vehicles = [];
 const shellCasings = [];
 const hitEffects = [];
+const hitParticleGeometry = new THREE.SphereGeometry(.03, 5, 5);
+const hitParticleMaterials = {
+  normal: new THREE.MeshBasicMaterial({ color: 0xd9e4df, transparent: true, opacity: .9, depthWrite: false }),
+  head: new THREE.MeshBasicMaterial({ color: 0xffe6a0, transparent: true, opacity: .9, depthWrite: false })
+};
+const casingGeometry = new THREE.CylinderGeometry(.035, .035, .14, 8);
+const casingMaterial = new THREE.MeshStandardMaterial({ color: 0xc49a45, metalness: .78, roughness: .28 });
 let rainGeometry, rainPositions, rainVelocities, rainStreaks;
 let lightningLight, nextLightningAt = 0, lightningStartedAt = 0, pendingThunderAt = 0;
 const raycaster = new THREE.Raycaster();
@@ -1054,18 +1061,10 @@ function playShotSound() {
 }
 
 function createHitEffect(point, headshot = false) {
-  const particleCount = headshot ? 11 : 7;
-  const material = new THREE.MeshBasicMaterial({
-    color: headshot ? 0xffe6a0 : 0xd9e4df,
-    transparent: true,
-    opacity: .9,
-    depthWrite: false
-  });
+  const particleCount = Math.min(headshot ? 7 : 4, Math.max(1, 24 - hitEffects.length));
+  const material = headshot ? hitParticleMaterials.head : hitParticleMaterials.normal;
   for (let i = 0; i < particleCount; i++) {
-    const particle = new THREE.Mesh(
-      new THREE.SphereGeometry(headshot ? .035 : .028, 5, 5),
-      material.clone()
-    );
+    const particle = new THREE.Mesh(hitParticleGeometry, material);
     particle.position.copy(point);
     const direction = new THREE.Vector3(
       (Math.random() - .5) * 2,
@@ -1093,18 +1092,17 @@ function updateHitEffects(delta) {
     effect.mesh.scale.setScalar(.5 + fade * .5);
     if (effect.age >= effect.life) {
       scene.remove(effect.mesh);
-      effect.mesh.geometry.dispose();
-      effect.mesh.material.dispose();
       hitEffects.splice(i, 1);
     }
   }
 }
 
 function ejectShellCasing() {
-  const casingMaterial = new THREE.MeshStandardMaterial({
-    color: 0xc49a45, metalness: .78, roughness: .28
-  });
-  const casing = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .14, 8), casingMaterial);
+  if (shellCasings.length >= 10) {
+    const oldest = shellCasings.shift();
+    scene.remove(oldest.mesh);
+  }
+  const casing = new THREE.Mesh(casingGeometry, casingMaterial);
   casing.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
 
   const cameraRight = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
@@ -1156,8 +1154,6 @@ function updateShellCasings(delta) {
 
     if (casing.age > 7) {
       scene.remove(casing.mesh);
-      casing.mesh.geometry.dispose();
-      casing.mesh.material.dispose();
       shellCasings.splice(i, 1);
     }
   }
