@@ -25,6 +25,8 @@ let score = 0;
 let shotsFired = 0;
 let targetsHit = 0;
 let sessionStartedAt = 0;
+let pausedAt = 0;
+let pausedDuration = 0;
 let lastTimerDisplay = '';
 let selectedDifficulty = 'standard';
 let yaw = 0;
@@ -162,6 +164,29 @@ function createCity(mapId = 'rainy-city') {
     building.castShadow = true;
     building.receiveShadow = true;
     scene.add(building);
+
+    // Repeated inset window panels add scale and readable architecture.
+    const windowMaterial = new THREE.MeshStandardMaterial({
+      color: 0x263b43, emissive: 0x6e827e, emissiveIntensity: .12,
+      roughness: .38, metalness: .22
+    });
+    const columns = Math.max(1, Math.min(4, Math.floor(w / 4)));
+    const rows = Math.max(1, Math.min(6, Math.floor(h / 6)));
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < columns; col++) {
+        const windowPanel = new THREE.Mesh(
+          new THREE.BoxGeometry(.85, 1.25, .045),
+          windowMaterial
+        );
+        const xOffset = (col - (columns - 1) / 2) * (w / (columns + .5));
+        windowPanel.position.set(
+          x + xOffset,
+          -1 + 3.1 + row * 4.2,
+          z + d / 2 + .025
+        );
+        scene.add(windowPanel);
+      }
+    }
   }
 
   createTargets();
@@ -875,8 +900,8 @@ function updateShellCasings(delta) {
       casing.mesh.rotation.y += casing.spin.y * delta;
       casing.mesh.rotation.z += casing.spin.z * delta;
 
-      if (casing.mesh.position.y <= -.82) {
-        casing.mesh.position.y = -.82;
+      if (casing.mesh.position.y <= .58) {
+        casing.mesh.position.y = .58;
         casing.velocity.y *= -.28;
         casing.velocity.x *= .62;
         casing.velocity.z *= .62;
@@ -942,7 +967,8 @@ function formatDuration(milliseconds) {
 
 function updateSessionTimer() {
   if (!sessionStartedAt) return;
-  const formatted = formatDuration(performance.now() - sessionStartedAt);
+  const now = pausedAt || performance.now();
+  const formatted = formatDuration(now - sessionStartedAt - pausedDuration);
   if (formatted !== lastTimerDisplay) {
     sessionTimeLabel.textContent = formatted;
     lastTimerDisplay = formatted;
@@ -1153,6 +1179,8 @@ startButton.addEventListener('click', () => {
     }
     started = true;
     sessionStartedAt = performance.now();
+    pausedAt = 0;
+    pausedDuration = 0;
     loading.style.display = 'none';
     hud.style.display = 'block';
     crosshair.style.display = 'block';
@@ -1164,12 +1192,18 @@ startButton.addEventListener('click', () => {
 document.addEventListener('pointerlockchange', () => {
   if (!started) return;
   if (document.pointerLockElement !== renderer.domElement) {
+    if (!pausedAt && !resultsScreen.hidden) return;
+    if (!pausedAt) pausedAt = performance.now();
     startScreen.style.display = 'flex';
     startScreen.querySelector('h1').textContent = 'PAUSED';
     startButton.textContent = 'RESUME';
     hud.style.display = 'none';
     setScope(false);
   } else {
+    if (pausedAt) {
+      pausedDuration += performance.now() - pausedAt;
+      pausedAt = 0;
+    }
     startScreen.style.display = 'none';
     hud.style.display = 'block';
   }
