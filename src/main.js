@@ -702,13 +702,29 @@ function updateShellCasings(delta) {
   for (let i = shellCasings.length - 1; i >= 0; i--) {
     const casing = shellCasings[i];
     casing.age += delta;
-    casing.velocity.y -= 9.8 * delta;
-    casing.mesh.position.addScaledVector(casing.velocity, delta);
-    casing.mesh.rotation.x += casing.spin.x * delta;
-    casing.mesh.rotation.y += casing.spin.y * delta;
-    casing.mesh.rotation.z += casing.spin.z * delta;
 
-    if (casing.age > 3.5 || casing.mesh.position.y < -1.2) {
+    if (!casing.landed) {
+      casing.velocity.y -= 9.8 * delta;
+      casing.mesh.position.addScaledVector(casing.velocity, delta);
+      casing.mesh.rotation.x += casing.spin.x * delta;
+      casing.mesh.rotation.y += casing.spin.y * delta;
+      casing.mesh.rotation.z += casing.spin.z * delta;
+
+      if (casing.mesh.position.y <= -.82) {
+        casing.mesh.position.y = -.82;
+        casing.velocity.y *= -.28;
+        casing.velocity.x *= .62;
+        casing.velocity.z *= .62;
+        casing.spin.multiplyScalar(.48);
+        if (Math.abs(casing.velocity.y) < .65) {
+          casing.velocity.set(0, 0, 0);
+          casing.spin.set(0, 0, 0);
+          casing.landed = true;
+        }
+      }
+    }
+
+    if (casing.age > 7) {
       scene.remove(casing.mesh);
       casing.mesh.geometry.dispose();
       casing.mesh.material.dispose();
