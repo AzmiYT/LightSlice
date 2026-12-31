@@ -98,8 +98,14 @@
           <option value="coastal-district">Coastal District</option>
         </select>
       </label>
-      <button id="start-button" type="button">ENTER ROOFTOP</button>
-      <p class="controls">Mouse to look · Hold right-click to scope · Hold Shift to steady aim · Left-click to fire · 1–4 switch weapons · Q next weapon · V change ammunition · R reload · Esc pause</p>
+      <label class="difficulty-picker" for="position-select">SHOOTING POSITION
+        <select id="position-select">
+          <option value="short">Short Building</option><option value="high">High Building</option>
+          <option value="helicopter">Helicopter</option><option value="car">Car</option>
+        </select>
+      </label>
+      <button id="start-button" type="button">ENTER LOCATION</button>
+      <p class="controls">Mouse to look · WASD fly helicopter · Space/Ctrl altitude · Right-click scope · Shift steady aim · Left-click fire · 1–4 weapons · Q next weapon · V ammo · R reload · Esc pause</p>
     </div>
   </main>
   <script type="module" src="./src/main.js"></script>
