@@ -126,11 +126,33 @@ function createTarget(x, z, direction, speed) {
   body.position.y = .85;
   const head = new THREE.Mesh(new THREE.SphereGeometry(.25, 12, 10), skinMaterial);
   head.position.y = 1.55;
-  const legs = new THREE.Mesh(new THREE.BoxGeometry(.48, .65, .28), createMaterial(0x303943));
-  legs.position.y = .25;
-  group.add(body, head, legs);
+  const darkClothes = createMaterial(0x303943);
+  const leftLeg = new THREE.Group();
+  const rightLeg = new THREE.Group();
+  leftLeg.position.set(-.17, .55, 0);
+  rightLeg.position.set(.17, .55, 0);
+  for (const leg of [leftLeg, rightLeg]) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(.2, .62, .23), darkClothes);
+    mesh.position.y = -.31;
+    leg.add(mesh);
+  }
+
+  const leftArm = new THREE.Group();
+  const rightArm = new THREE.Group();
+  leftArm.position.set(-.42, 1.18, 0);
+  rightArm.position.set(.42, 1.18, 0);
+  for (const arm of [leftArm, rightArm]) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(.18, .62, .2), bodyMaterial);
+    mesh.position.y = -.29;
+    arm.add(mesh);
+  }
+
+  group.add(body, head, leftLeg, rightLeg, leftArm, rightArm);
   group.position.set(x, -1, z);
-  group.userData = { direction, speed, originX: x, hit: false, phase: Math.random() * 6 };
+  group.userData = {
+    direction, speed, originX: x, hit: false, phase: Math.random() * 6,
+    limbs: [leftLeg, rightLeg, leftArm, rightArm]
+  };
   scene.add(group);
   targets.push(group);
 }
@@ -224,6 +246,20 @@ function showHitMarker() {
   window.setTimeout(() => delete crosshair.dataset.hit, 180);
 }
 
+function showBulletTrail(endPoint) {
+  const startPoint = new THREE.Vector3();
+  camera.getWorldPosition(startPoint);
+  const geometry = new THREE.BufferGeometry().setFromPoints([startPoint, endPoint]);
+  const material = new THREE.LineBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: .85 });
+  const trail = new THREE.Line(geometry, material);
+  scene.add(trail);
+  window.setTimeout(() => {
+    scene.remove(trail);
+    geometry.dispose();
+    material.dispose();
+  }, 75);
+}
+
 function updateCameraRotation() {
   if (!camera) return;
   camera.rotation.order = 'YXZ';
@@ -265,11 +301,15 @@ function fire() {
   }
   playShotSound();
   raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
-  const hit = raycaster.intersectObjects(targets.filter(target => !target.userData.hit), true)[0];
+  const intersections = raycaster.intersectObjects(targets.filter(target => !target.userData.hit), true);
+  const hit = intersections[0];
+  const trailEnd = hit ? hit.point : raycaster.ray.origin.clone().addScaledVector(raycaster.ray.direction, 180);
+  showBulletTrail(trailEnd);
 
   if (hit) {
-    const target = hit.object.parent;
-    if (target && targets.includes(target) && !target.userData.hit) {
+    let target = hit.object;
+    while (target && !targets.includes(target)) target = target.parent;
+    if (target && !target.userData.hit) {
       target.userData.hit = true;
       score += 100;
       scoreLabel.textContent = `SCORE ${String(score).padStart(3, '0')}`;
@@ -318,6 +358,12 @@ function animate() {
       target.position.x = THREE.MathUtils.clamp(target.position.x, -13.5, 13.5);
       if (Math.abs(target.position.x) >= 13.4) target.userData.direction *= -1;
       target.position.y = -1 + Math.sin(clock.elapsedTime * 5 + target.userData.phase) * .035;
+      const stride = Math.sin(clock.elapsedTime * target.userData.speed * 7 + target.userData.phase) * .48;
+      const [leftLeg, rightLeg, leftArm, rightArm] = target.userData.limbs;
+      leftLeg.rotation.x = stride;
+      rightLeg.rotation.x = -stride;
+      leftArm.rotation.x = -stride * .65;
+      rightArm.rotation.x = stride * .65;
     }
   }
 
