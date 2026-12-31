@@ -6,6 +6,7 @@ const startScreen = document.querySelector('#start-screen');
 const startButton = document.querySelector('#start-button');
 const difficultySelect = document.querySelector('#difficulty-select');
 const mapSelect = document.querySelector('#map-select');
+const graphicsSelect = document.querySelector('#graphics-select');
 const hud = document.querySelector('#hud');
 const crosshair = document.querySelector('#crosshair');
 const scopeOverlay = document.querySelector('#scope-overlay');
@@ -19,6 +20,9 @@ const resultsScreen = document.querySelector('#results-screen');
 
 let scene, camera, renderer;
 let started = false;
+const QUALITY_PRESETS = { low: { pixelRatio: .8, rain: 90, buildings: 12, puddles: 8, spray: 8, targets: 10 }, medium: { pixelRatio: 1.15, rain: 220, buildings: 20, puddles: 16, spray: 16, targets: 14 }, high: { pixelRatio: 1.5, rain: 420, buildings: 28, puddles: 24, spray: 24, targets: 18 } };
+let qualityLevel = 'medium';
+let qualitySettings = QUALITY_PRESETS.medium;
 let scoped = false;
 const WEAPONS = { sniper:{name:'M700 SNIPER',magazine:15,reload:2.15,delay:650,damage:250,pellets:1,spread:.0002,zoom:18,recoil:.16,range:260,automatic:false}, rifle:{name:'AR-15',magazine:30,reload:1.75,delay:115,damage:85,pellets:1,spread:.0045,zoom:34,recoil:.075,range:190,automatic:true}, pistol:{name:'9MM PISTOL',magazine:17,reload:1.35,delay:240,damage:100,pellets:1,spread:.006,zoom:48,recoil:.09,range:115,automatic:false}, shotgun:{name:'PUMP SHOTGUN',magazine:8,reload:2.4,delay:850,damage:70,pellets:8,spread:.035,zoom:52,recoil:.22,range:75,automatic:false} };
 const weaponOrder=['sniper','rifle','pistol','shotgun'];
@@ -87,7 +91,7 @@ function createCity(mapId = 'rainy-city') {
   scene.add(camera);
 
   renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.15));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, qualitySettings.pixelRatio));
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -156,7 +160,7 @@ function createCity(mapId = 'rainy-city') {
   createTraffic();
   createRain();
 
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < qualitySettings.puddles; i++) {
     const x = (Math.random() - .5) * 150;
     const z = -25 - Math.random() * 145;
     if (Math.abs(x) < 13) continue;
@@ -324,7 +328,7 @@ function createPuddles() {
   const sheenMaterial = new THREE.MeshBasicMaterial({
     color: 0xa9c1c4, transparent: true, opacity: .075, depthWrite: false
   });
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < Math.max(3, Math.floor(qualitySettings.puddles / 2)); i++) {
     const sheen = new THREE.Mesh(new THREE.PlaneGeometry(.12 + Math.random() * .2, 5 + Math.random() * 12), sheenMaterial);
     sheen.rotation.x = -Math.PI / 2;
     sheen.position.set((Math.random() - .5) * 13, -.952, -14 - i * 13);
@@ -516,7 +520,7 @@ function updateLightning() {
 function createRain() {
   // Lightweight camera-following rain: enough streaks to sell the weather,
   // without filling the scene with expensive individual meshes.
-  const count = 720;
+  const count = qualitySettings.rain;
   rainPositions = new Float32Array(count * 6);
   rainVelocities = new Float32Array(count);
   for (let i = 0; i < count; i++) {
@@ -568,7 +572,7 @@ function updateRain(delta) {
 }
 
 function createTyreSpray(vehicle) {
-  const count = 36;
+  const count = qualitySettings.spray;
   const positions = new Float32Array(count * 3);
   const velocities = new Float32Array(count * 3);
   const lives = new Float32Array(count);
@@ -771,7 +775,7 @@ function createTarget(x, z, direction, speed) {
 }
 
 function createTargets() {
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < qualitySettings.targets; i++) {
     const side = Math.random() > .5 ? 1 : -1;
     const x = side * (10 + Math.random() * 3);
     const z = -18 - Math.random() * 95;
@@ -1520,7 +1524,9 @@ window.addEventListener('resize', () => {
 });
 
 try {
-  createCity(mapSelect?.value || 'rainy-city');
+  qualityLevel = graphicsSelect ? graphicsSelect.value : 'medium';
+  qualitySettings = QUALITY_PRESETS[qualityLevel] || QUALITY_PRESETS.medium;
+  createCity(mapSelect ? mapSelect.value : 'rainy-city');
   loading.style.display = 'none';
   animate();
 } catch (error) {
