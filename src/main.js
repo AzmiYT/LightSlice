@@ -33,6 +33,7 @@ let lastShotAt = 0;
 let rifle, muzzleFlash, boltHandle, boltCycle = 0, recoil = 0;
 let audioContext;
 let rainAudioStarted = false;
+let breathRemaining = 3.2;
 let rainAudioGain, windAudioGain, windGustClock = 0;
 const keys = new Set();
 const targets = [];
@@ -980,11 +981,20 @@ function animate() {
 
     // A restrained breathing drift makes scoped shots feel less perfectly static.
     if (scoped && camera) {
+      const steadying = keys.has('ShiftLeft') || keys.has('ShiftRight');
+      if (steadying && breathRemaining > 0) {
+        breathRemaining = Math.max(0, breathRemaining - delta);
+      } else if (!steadying) {
+        breathRemaining = Math.min(3.2, breathRemaining + delta * .8);
+      }
+      const steady = steadying && breathRemaining > 0;
+      const swayScale = steady ? .14 : 1;
       const breath = clock.elapsedTime;
-      const swayX = Math.sin(breath * 1.15) * .00085;
-      const swayY = Math.sin(breath * .82 + .7) * .00065;
+      const swayX = Math.sin(breath * 1.15) * .00085 * swayScale;
+      const swayY = Math.sin(breath * .82 + .7) * .00065 * swayScale;
       camera.rotation.y = yaw + swayX;
       camera.rotation.x = pitch + swayY;
+      modeLabel.textContent = steady ? 'STEADY AIM' : 'SCOPED';
     } else if (camera) {
       updateCameraRotation();
     }
