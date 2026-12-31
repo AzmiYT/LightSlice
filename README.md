@@ -16,10 +16,11 @@ Choose a location and difficulty before entering the session.
 - Hold right-click to scope; left-click to fire.
 - Hold Shift while scoped to steady your aim temporarily.
 - Four switchable weapons: M700 sniper, AR-15, 9mm pistol and pump shotgun.
-- Weapon-specific magazine sizes, fire rates, recoil, ranges, scope zoom and reload times.
+- Weapon-specific magazine sizes, fire rates, recoil, ranges, adjustable scope zoom and reload times.
 - Hold left-click for automatic rifle fire; use 1–4 or Q to switch weapons.
 - Three ammunition profiles: Standard, Precision and Heavy (V to cycle), each changing spread and damage.
 - Wind and distance-based bullet trajectory compensation, plus spread-based shotgun pellets.
+- Three ammunition profiles with distinct accuracy and damage trade-offs.
 - Moving traffic can also be hit for bonus points.
 - Individual ammunition reserves are maintained when switching weapons.
 - 18 moving pedestrian targets with hit reactions, varied clothing and accessories.
@@ -36,6 +37,7 @@ Choose a location and difficulty before entering the session.
 | Mouse | Look around |
 | Hold right-click | Scope |
 | Hold Shift while scoped | Steady aim |
+| Mouse wheel while scoped | Adjust scope zoom |
 | Left-click | Fire |
 | R | Reload |
 | 1–4 | Select weapon |
