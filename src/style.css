@@ -83,3 +83,10 @@ p { color: #aab8bc; }
 .scope-crosshair { position:absolute; inset:0; }
 .scope-crosshair::before { height:min(70vh,70vw); }
 .scope-crosshair::after { width:min(70vh,70vw); }
+
+#systems-panel{position:absolute;top:88px;right:26px;min-width:160px;padding:12px 14px;border:1px solid rgba(167,212,196,.22);border-radius:6px;background:rgba(8,17,21,.68);color:#dce8e2;font-size:.66rem;line-height:1.8;letter-spacing:.05em;text-shadow:0 2px 6px #000}
+#systems-panel .system-heading{color:#a7d4c4;font-weight:900;letter-spacing:.16em;margin-bottom:4px}
+#systems-panel strong{float:right;color:#fff;font-variant-numeric:tabular-nums}
+#systems-panel [data-wallet],#systems-panel [data-combo]{color:#f0d49a;font-weight:800}
+#final-systems{max-width:520px;color:#a7d4c4}
+@media(max-width:640px){#systems-panel{top:104px;right:14px;min-width:132px;padding:8px 10px;font-size:.58rem}}
