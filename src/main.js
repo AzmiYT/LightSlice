@@ -37,7 +37,7 @@ let rifle, muzzleFlash, boltHandle, boltCycle = 0, recoil = 0;
 let audioContext;
 let rainAudioStarted = false;
 let breathRemaining = 3.2;
-let rainAudioGain, windAudioGain, windGustClock = 0;
+let rainAudioGain, windAudioGain, windGustClock = 0, lastWindAudioUpdate = 0;
 const keys = new Set();
 const targets = [];
 const vehicles = [];
@@ -696,6 +696,8 @@ function startRainAmbience() {
 function updateWindGust(delta) {
   if (!rainAudioStarted || !audioContext || audioContext.state !== 'running') return;
   windGustClock += delta;
+  if (windGustClock - lastWindAudioUpdate < .25) return;
+  lastWindAudioUpdate = windGustClock;
   // Slow, irregular gusts subtly swell the wind and rain bed.
   const swell = .5 + .5 * Math.sin(windGustClock * .43 + Math.sin(windGustClock * .17) * 1.8);
   const rainLevel = .022 + swell * .009;
@@ -794,20 +796,43 @@ function playShotSound() {
   try {
     ensureAudioContext();
     const now = audioContext.currentTime;
+
+    // A short noise transient supplies the sharp muzzle crack.
+    const length = Math.floor(audioContext.sampleRate * .12);
+    const buffer = audioContext.createBuffer(1, length, audioContext.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) {
+      const envelope = Math.pow(1 - i / length, 3);
+      samples[i] = (Math.random() * 2 - 1) * envelope;
+    }
+    const crack = audioContext.createBufferSource();
+    const crackFilter = audioContext.createBiquadFilter();
+    const crackGain = audioContext.createGain();
+    crack.buffer = buffer;
+    crackFilter.type = 'bandpass';
+    crackFilter.frequency.value = 1250;
+    crackFilter.Q.value = .7;
+    crackGain.gain.setValueAtTime(.0001, now);
+    crackGain.gain.exponentialRampToValueAtTime(.2, now + .003);
+    crackGain.gain.exponentialRampToValueAtTime(.0001, now + .12);
+    crack.connect(crackFilter).connect(crackGain).connect(audioContext.destination);
+    crack.start(now);
+
+    // A low, descending body gives the rifle report weight.
     const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-    const filter = audioContext.createBiquadFilter();
+    const lowpass = audioContext.createBiquadFilter();
+    const bodyGain = audioContext.createGain();
     oscillator.type = 'sawtooth';
-    oscillator.frequency.setValueAtTime(115, now);
-    oscillator.frequency.exponentialRampToValueAtTime(38, now + .18);
-    filter.type = 'lowpass';
-    filter.frequency.value = 520;
-    gain.gain.setValueAtTime(.0001, now);
-    gain.gain.exponentialRampToValueAtTime(.24, now + .008);
-    gain.gain.exponentialRampToValueAtTime(.0001, now + .28);
-    oscillator.connect(filter).connect(gain).connect(audioContext.destination);
+    oscillator.frequency.setValueAtTime(105, now);
+    oscillator.frequency.exponentialRampToValueAtTime(34, now + .24);
+    lowpass.type = 'lowpass';
+    lowpass.frequency.value = 440;
+    bodyGain.gain.setValueAtTime(.0001, now);
+    bodyGain.gain.exponentialRampToValueAtTime(.22, now + .009);
+    bodyGain.gain.exponentialRampToValueAtTime(.0001, now + .34);
+    oscillator.connect(lowpass).connect(bodyGain).connect(audioContext.destination);
     oscillator.start(now);
-    oscillator.stop(now + .3);
+    oscillator.stop(now + .36);
   } catch (error) {
     // Audio is optional; gameplay remains available if the browser blocks it.
   }
