@@ -28,3 +28,10 @@ p { color: #aab8bc; }
 #scope-overlay { background: radial-gradient(circle, transparent 0 34%, rgba(0,0,0,.94) 35%); }
 .scope-ring { box-shadow: 0 0 0 2px rgba(0,0,0,.65), inset 0 0 28px rgba(0,0,0,.2); }
 #status { text-shadow: 0 2px 8px #000; }
+
+#stats { color: rgba(235, 241, 238, .82); font-size: .72rem; letter-spacing: .1em; font-variant-numeric: tabular-nums; text-shadow: 0 2px 8px #000; }
+@media (max-width: 640px) {
+  #hud { padding: 16px; }
+  #stats { position: absolute; top: 48px; left: 16px; font-size: .64rem; }
+  .hud-bottom { left: 16px; right: 16px; bottom: 18px; }
+}
