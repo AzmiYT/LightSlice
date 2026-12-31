@@ -728,8 +728,23 @@ function createRifle() {
   muzzleFlash.visible = false;
   rifle.add(muzzleFlash);
 
+  if(activeWeapon==='pistol'){
+    stock.scale.set(.72,.75,.62);barrel.scale.set(.68,.72,.55);
+    scopeBody.visible=false;
+    for(const child of rifle.children)if(child.geometry?.type==='TorusGeometry')child.visible=false;
+    muzzle.position.z=-1.03;muzzleFlash.position.z=-1.2;
+  }else if(activeWeapon==='rifle'){
+    stock.scale.set(1.05,.9,.9);barrel.scale.set(.82,.82,1.05);
+    scopeBody.scale.set(1,.75,1.15);muzzle.position.z=-1.5;muzzleFlash.position.z=-1.68;
+  }else if(activeWeapon==='shotgun'){
+    stock.material.color.setHex(0x654b32);barrel.scale.set(1.25,1.15,.9);
+    scopeBody.visible=false;
+    for(const child of rifle.children)if(child.geometry?.type==='TorusGeometry')child.visible=false;
+    muzzle.position.z=-1.38;muzzleFlash.position.z=-1.58;
+  }
   rifle.position.set(.43, -.36, -.62);
   camera.add(rifle);
+  updateWeaponHud();
 }
 
 function ensureAudioContext() {
