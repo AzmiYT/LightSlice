@@ -75,3 +75,6 @@ p { color: #aab8bc; }
   .difficulty-picker { width: min(340px, 94vw); }
   .controls { font-size: .72rem; }
 }
+
+#weapon-label { color:#a7d4c4; font-size:.72rem; letter-spacing:.12em; font-weight:800; text-shadow:0 2px 8px #000; }
+@media(max-width:640px){#weapon-label{font-size:.62rem;}}
