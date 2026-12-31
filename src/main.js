@@ -321,12 +321,10 @@ function createPuddles() {
   });
   // Irregular, flattened patches give the road a wet sheen without costly
   // real-time reflections or additional lights.
-  const windowGeometry = new THREE.BoxGeometry(.85, 1.25, .045);
-  const windowMaterial = new THREE.MeshStandardMaterial({ color: 0x263b43, emissive: 0x6e827e, emissiveIntensity: .12, roughness: .38, metalness: .22 });
-  for (let i = 0; i < qualitySettings.buildings; i++) {
+  for (let i = 0; i < qualitySettings.puddles; i++) {
     const puddle = new THREE.Mesh(
       new THREE.CircleGeometry(1, 12),
-      puddleMaterial.clone()
+      puddleMaterial
     );
     puddle.rotation.x = -Math.PI / 2;
     puddle.scale.set(.35 + Math.random() * 1.1, .7 + Math.random() * 2.8, 1);
@@ -1395,11 +1393,15 @@ function endSession() {
   const accuracy = shotsFired ? Math.round((targetsHit / shotsFired) * 100) : 0;
   profile.bestScore = Math.max(profile.bestScore, score);
   saveProfile();
+  profile.bestScore = Math.max(profile.bestScore, score);
+  saveProfile();
   finalScore.textContent = String(score);
   finalAccuracy.textContent = `${accuracy}%`;
   finalHits.textContent = String(targetsHit);
   finalShots.textContent = String(shotsFired);
   finalTime.textContent = updateSessionTimer() || '00:00';
+  const systemSummary = document.querySelector('#final-systems');
+  if (systemSummary) systemSummary.textContent = '₦' + sessionCredits.toLocaleString() + ' earned · ' + sessionContracts + ' contracts completed · best ' + profile.bestScore + ' pts';
   const systemSummary = document.querySelector('#final-systems');
   if (systemSummary) systemSummary.textContent = '₦' + sessionCredits.toLocaleString() + ' earned · ' + sessionContracts + ' contracts completed · best ' + profile.bestScore + ' pts';
   resultsScreen.hidden = false;
@@ -1520,6 +1522,7 @@ startButton.addEventListener('click', () => {
     for(const id of weaponOrder)weaponAmmo[id]=WEAPONS[id].magazine;
     ammo=WEAPONS[activeWeapon].magazine;updateWeaponHud();
     sessionStartedAt=performance.now();
+    sessionCredits=0; sessionContracts=0; combo=0; comboTimer=0; resetContract();
     sessionCredits=0; sessionContracts=0; combo=0; comboTimer=0; resetContract();
     pausedAt = 0;
     pausedDuration = 0;
