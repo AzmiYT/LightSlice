@@ -45,6 +45,7 @@ function createCity() {
   camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
   camera.position.set(0, 4, 14);
   updateCameraRotation();
+  scene.add(camera);
 
   renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
