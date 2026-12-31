@@ -4,6 +4,7 @@ const game = document.querySelector('#game');
 const loading = document.querySelector('#loading-screen');
 const startScreen = document.querySelector('#start-screen');
 const startButton = document.querySelector('#start-button');
+const difficultySelect = document.querySelector('#difficulty-select');
 const hud = document.querySelector('#hud');
 const crosshair = document.querySelector('#crosshair');
 const scopeOverlay = document.querySelector('#scope-overlay');
@@ -24,6 +25,7 @@ let shotsFired = 0;
 let targetsHit = 0;
 let sessionStartedAt = 0;
 let lastTimerDisplay = '';
+let selectedDifficulty = 'standard';
 let yaw = 0;
 let pitch = -0.12;
 let reloadTimer = 0;
@@ -585,6 +587,17 @@ replayButton.addEventListener('click', () => window.location.reload());
 
 startButton.addEventListener('click', () => {
   if (!started) {
+    selectedDifficulty = difficultySelect.value;
+    const difficultySettings = {
+      relaxed: { speed: .72, scale: 1.2 },
+      standard: { speed: 1, scale: 1 },
+      expert: { speed: 1.45, scale: .78 }
+    };
+    const settings = difficultySettings[selectedDifficulty] || difficultySettings.standard;
+    for (const target of targets) {
+      target.userData.speed *= settings.speed;
+      target.scale.setScalar(settings.scale);
+    }
     started = true;
     sessionStartedAt = performance.now();
     loading.style.display = 'none';
