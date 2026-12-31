@@ -24,6 +24,7 @@ let rifle, muzzleFlash, recoil = 0;
 let audioContext;
 const keys = new Set();
 const targets = [];
+const vehicles = [];
 const raycaster = new THREE.Raycaster();
 const clock = new THREE.Clock();
 const scoreLabel = document.createElement('span');
@@ -98,6 +99,7 @@ function createCity() {
   }
 
   createStreetDetails();
+  createTraffic();
 
   for (let i = 0; i < 34; i++) {
     const x = (Math.random() - .5) * 150;
@@ -163,6 +165,61 @@ function createStreetDetails() {
       crown.castShadow = true;
       scene.add(crown);
     }
+  }
+}
+
+
+function createTraffic() {
+  const vehicleColors = [0x9c5146, 0x526f83, 0xc4b78f, 0x454b50, 0x7c8b68];
+  const tireMaterial = createMaterial(0x202326);
+  const windowMaterial = new THREE.MeshStandardMaterial({
+    color: 0x9eb9c0, metalness: .25, roughness: .28
+  });
+  const lightMaterial = new THREE.MeshBasicMaterial({ color: 0xffd58a });
+  const tailMaterial = new THREE.MeshBasicMaterial({ color: 0xb63e35 });
+
+  for (let i = 0; i < 5; i++) {
+    const vehicle = new THREE.Group();
+    const paint = new THREE.MeshStandardMaterial({
+      color: vehicleColors[i % vehicleColors.length], roughness: .48, metalness: .12
+    });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.75, .62, 3.5), paint);
+    body.position.y = .65;
+    vehicle.add(body);
+
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.48, .58, 1.75), windowMaterial);
+    cabin.position.set(0, 1.19, -.12);
+    vehicle.add(cabin);
+
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.5, .12, 1.8), paint);
+    roof.position.set(0, 1.49, -.12);
+    vehicle.add(roof);
+
+    for (const x of [-.91, .91]) {
+      for (const z of [-1.12, 1.12]) {
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(.31, .31, .16, 12), tireMaterial);
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.set(x, .38, z);
+        vehicle.add(wheel);
+      }
+    }
+
+    for (const x of [-.55, .55]) {
+      const headlight = new THREE.Mesh(new THREE.BoxGeometry(.25, .16, .06), lightMaterial);
+      headlight.position.set(x, .7, -1.78);
+      vehicle.add(headlight);
+      const tailLight = new THREE.Mesh(new THREE.BoxGeometry(.25, .16, .06), tailMaterial);
+      tailLight.position.set(x, .7, 1.78);
+      vehicle.add(tailLight);
+    }
+
+    const lane = i % 2 === 0 ? -4.8 : 4.8;
+    const direction = i % 2 === 0 ? -1 : 1;
+    vehicle.position.set(lane, -1, -12 - i * 24);
+    vehicle.rotation.y = direction > 0 ? Math.PI : 0;
+    vehicle.userData = { speed: 8 + (i % 3) * 1.7, direction };
+    scene.add(vehicle);
+    vehicles.push(vehicle);
   }
 }
 
@@ -427,6 +484,12 @@ function animate() {
         updateAmmo();
         statusLabel.textContent = 'RELOADED';
       }
+    }
+
+    for (const vehicle of vehicles) {
+      vehicle.position.z += vehicle.userData.direction * vehicle.userData.speed * delta;
+      if (vehicle.position.z < -145) vehicle.position.z = -8 - Math.random() * 18;
+      if (vehicle.position.z > -6) vehicle.position.z = -138 - Math.random() * 18;
     }
 
     for (const target of targets) {
