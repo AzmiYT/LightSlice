@@ -57,8 +57,8 @@ function createMaterial(color) {
 
 function createCity() {
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x9bb5bf);
-  scene.fog = new THREE.Fog(0x9bb5bf, 90, 260);
+  scene.background = new THREE.Color(0x849ba4);
+  scene.fog = new THREE.Fog(0x849ba4, 82, 235);
 
   camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
   camera.position.set(0, 4, 14);
@@ -72,8 +72,8 @@ function createCity() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   game.insertBefore(renderer.domElement, loading);
 
-  scene.add(new THREE.HemisphereLight(0xdcecf0, 0x46515a, 2.0));
-  const sun = new THREE.DirectionalLight(0xffe5c2, 2.4);
+  scene.add(new THREE.HemisphereLight(0xc7d9df, 0x3d4a50, 1.65));
+  const sun = new THREE.DirectionalLight(0xd2d9d5, 1.65);
   sun.position.set(-35, 60, 25);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
@@ -98,12 +98,18 @@ function createCity() {
   scene.add(ground);
 
   // Main street and sidewalks give the rooftop a readable view of the targets.
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(18, 150), createMaterial(0x343d42));
+  const wetRoadMaterial = new THREE.MeshStandardMaterial({
+    color: 0x29363b, roughness: .24, metalness: .16
+  });
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(18, 150), wetRoadMaterial);
   road.rotation.x = -Math.PI / 2;
   road.position.set(0, -0.97, -65);
+  road.receiveShadow = true;
   scene.add(road);
+  createPuddles();
   for (const x of [-11, 11]) {
-    const pavement = new THREE.Mesh(new THREE.PlaneGeometry(4, 150), createMaterial(0x9b9b8b));
+    const pavementMaterial = new THREE.MeshStandardMaterial({ color: 0x777f7b, roughness: .42, metalness: .08 });
+    const pavement = new THREE.Mesh(new THREE.PlaneGeometry(4, 150), pavementMaterial);
     pavement.rotation.x = -Math.PI / 2;
     pavement.position.set(x, -0.94, -65);
     scene.add(pavement);
@@ -140,6 +146,36 @@ function createCity() {
   createRifle();
 }
 
+
+function createPuddles() {
+  const puddleMaterial = new THREE.MeshStandardMaterial({
+    color: 0x8ca9ad, roughness: .12, metalness: .28,
+    transparent: true, opacity: .2, depthWrite: false
+  });
+  // Irregular, flattened patches give the road a wet sheen without costly
+  // real-time reflections or additional lights.
+  for (let i = 0; i < 34; i++) {
+    const puddle = new THREE.Mesh(
+      new THREE.CircleGeometry(1, 12),
+      puddleMaterial.clone()
+    );
+    puddle.rotation.x = -Math.PI / 2;
+    puddle.scale.set(.35 + Math.random() * 1.1, .7 + Math.random() * 2.8, 1);
+    puddle.position.set((Math.random() - .5) * 15.5, -.955, -10 - Math.random() * 108);
+    scene.add(puddle);
+  }
+
+  // Faint elongated highlights suggest reflections from the overcast sky.
+  const sheenMaterial = new THREE.MeshBasicMaterial({
+    color: 0xa9c1c4, transparent: true, opacity: .075, depthWrite: false
+  });
+  for (let i = 0; i < 9; i++) {
+    const sheen = new THREE.Mesh(new THREE.PlaneGeometry(.12 + Math.random() * .2, 5 + Math.random() * 12), sheenMaterial);
+    sheen.rotation.x = -Math.PI / 2;
+    sheen.position.set((Math.random() - .5) * 13, -.952, -14 - i * 13);
+    scene.add(sheen);
+  }
+}
 
 function createStreetDetails() {
   const poleMaterial = createMaterial(0x303b3d);
