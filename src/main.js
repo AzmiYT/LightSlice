@@ -37,6 +37,7 @@ const keys = new Set();
 const targets = [];
 const vehicles = [];
 const shellCasings = [];
+const hitEffects = [];
 let rainGeometry, rainPositions, rainVelocities, rainStreaks;
 let lightningLight, nextLightningAt = 0, lightningStartedAt = 0, pendingThunderAt = 0;
 const raycaster = new THREE.Raycaster();
@@ -670,6 +671,53 @@ function playShotSound() {
   }
 }
 
+function createHitEffect(point, headshot = false) {
+  const particleCount = headshot ? 11 : 7;
+  const material = new THREE.MeshBasicMaterial({
+    color: headshot ? 0xffe6a0 : 0xd9e4df,
+    transparent: true,
+    opacity: .9,
+    depthWrite: false
+  });
+  for (let i = 0; i < particleCount; i++) {
+    const particle = new THREE.Mesh(
+      new THREE.SphereGeometry(headshot ? .035 : .028, 5, 5),
+      material.clone()
+    );
+    particle.position.copy(point);
+    const direction = new THREE.Vector3(
+      (Math.random() - .5) * 2,
+      (Math.random() - .25) * 1.6,
+      (Math.random() - .5) * 2
+    ).normalize();
+    scene.add(particle);
+    hitEffects.push({
+      mesh: particle,
+      velocity: direction.multiplyScalar(1.5 + Math.random() * 3),
+      age: 0,
+      life: .22 + Math.random() * .16
+    });
+  }
+}
+
+function updateHitEffects(delta) {
+  for (let i = hitEffects.length - 1; i >= 0; i--) {
+    const effect = hitEffects[i];
+    effect.age += delta;
+    effect.velocity.y -= 5 * delta;
+    effect.mesh.position.addScaledVector(effect.velocity, delta);
+    const fade = Math.max(0, 1 - effect.age / effect.life);
+    effect.mesh.material.opacity = fade * .9;
+    effect.mesh.scale.setScalar(.5 + fade * .5);
+    if (effect.age >= effect.life) {
+      scene.remove(effect.mesh);
+      effect.mesh.geometry.dispose();
+      effect.mesh.material.dispose();
+      hitEffects.splice(i, 1);
+    }
+  }
+}
+
 function ejectShellCasing() {
   const casingMaterial = new THREE.MeshStandardMaterial({
     color: 0xc49a45, metalness: .78, roughness: .28
@@ -832,6 +880,7 @@ function fire() {
       target.userData.hitDirection = Math.random() > .5 ? 1 : -1;
       const headshot = hit.object.userData.isHead === true;
       const points = headshot ? 250 : 100;
+      createHitEffect(hit.point, headshot);
       playHitSound(headshot);
       targetsHit++;
       updateStats();
@@ -883,7 +932,10 @@ function animate() {
 
   updateRain(delta);
   updateLightning();
-  if (started) updateShellCasings(delta);
+  if (started) {
+    updateShellCasings(delta);
+    updateHitEffects(delta);
+  }
 
   if (started) {
     updateSessionTimer();
