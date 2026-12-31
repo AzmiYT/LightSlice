@@ -20,6 +20,8 @@ let yaw = 0;
 let pitch = -0.12;
 let reloadTimer = 0;
 let lastShotAt = 0;
+let rifle, muzzleFlash, recoil = 0;
+let audioContext;
 const keys = new Set();
 const targets = [];
 const raycaster = new THREE.Raycaster();
@@ -112,6 +114,7 @@ function createCity() {
   }
 
   createTargets();
+  createRifle();
 }
 
 function createTarget(x, z, direction, speed) {
@@ -140,6 +143,86 @@ function createTargets() {
   }
 }
 
+
+function createRifle() {
+  rifle = new THREE.Group();
+  const dark = new THREE.MeshStandardMaterial({ color: 0x20282b, metalness: .65, roughness: .35 });
+  const black = new THREE.MeshStandardMaterial({ color: 0x101416, roughness: .55 });
+  const stock = new THREE.Mesh(new THREE.BoxGeometry(.16, .19, .72), createMaterial(0x514b42));
+  stock.position.set(0, -.06, .12);
+  rifle.add(stock);
+
+  const receiver = new THREE.Mesh(new THREE.BoxGeometry(.18, .16, .48), dark);
+  receiver.position.set(0, .015, -.28);
+  rifle.add(receiver);
+
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(.035, .045, .92, 12), dark);
+  barrel.rotation.x = Math.PI / 2;
+  barrel.position.set(0, .025, -.91);
+  rifle.add(barrel);
+
+  const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(.055, .055, .13, 12), black);
+  muzzle.rotation.x = Math.PI / 2;
+  muzzle.position.set(0, .025, -1.38);
+  rifle.add(muzzle);
+
+  const scopeBody = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .38, 16), black);
+  scopeBody.rotation.x = Math.PI / 2;
+  scopeBody.position.set(0, .17, -.38);
+  rifle.add(scopeBody);
+  for (const z of [-.2, -.56]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.078, .018, 8, 20), dark);
+    ring.position.set(0, .17, z);
+    rifle.add(ring);
+  }
+
+  const grip = new THREE.Mesh(new THREE.BoxGeometry(.11, .25, .14), createMaterial(0x353a38));
+  grip.position.set(0, -.2, -.22);
+  grip.rotation.x = -.18;
+  rifle.add(grip);
+
+  muzzleFlash = new THREE.Mesh(
+    new THREE.ConeGeometry(.12, .32, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: .9 })
+  );
+  muzzleFlash.rotation.x = -Math.PI / 2;
+  muzzleFlash.position.set(0, .025, -1.58);
+  muzzleFlash.visible = false;
+  rifle.add(muzzleFlash);
+
+  rifle.position.set(.43, -.36, -.62);
+  camera.add(rifle);
+}
+
+function playShotSound() {
+  try {
+    audioContext ??= new (window.AudioContext || window.webkitAudioContext)();
+    if (audioContext.state === 'suspended') audioContext.resume();
+    const now = audioContext.currentTime;
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    const filter = audioContext.createBiquadFilter();
+    oscillator.type = 'sawtooth';
+    oscillator.frequency.setValueAtTime(115, now);
+    oscillator.frequency.exponentialRampToValueAtTime(38, now + .18);
+    filter.type = 'lowpass';
+    filter.frequency.value = 520;
+    gain.gain.setValueAtTime(.0001, now);
+    gain.gain.exponentialRampToValueAtTime(.24, now + .008);
+    gain.gain.exponentialRampToValueAtTime(.0001, now + .28);
+    oscillator.connect(filter).connect(gain).connect(audioContext.destination);
+    oscillator.start(now);
+    oscillator.stop(now + .3);
+  } catch (error) {
+    // Audio is optional; gameplay remains available if the browser blocks it.
+  }
+}
+
+function showHitMarker() {
+  crosshair.dataset.hit = 'true';
+  window.setTimeout(() => delete crosshair.dataset.hit, 180);
+}
+
 function updateCameraRotation() {
   if (!camera) return;
   camera.rotation.order = 'YXZ';
@@ -158,6 +241,7 @@ function setScope(value) {
   scopeOverlay.style.display = scoped ? 'block' : 'none';
   crosshair.style.display = scoped ? 'none' : 'block';
   modeLabel.textContent = scoped ? 'SCOPED' : 'HIP FIRE';
+  if (rifle) rifle.visible = !scoped;
 }
 
 function fire() {
@@ -173,6 +257,12 @@ function fire() {
 
   ammo--;
   updateAmmo();
+  recoil = .12;
+  if (muzzleFlash) {
+    muzzleFlash.visible = true;
+    window.setTimeout(() => { if (muzzleFlash) muzzleFlash.visible = false; }, 65);
+  }
+  playShotSound();
   raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
   const hit = raycaster.intersectObjects(targets.filter(target => !target.userData.hit), true)[0];
 
@@ -183,6 +273,7 @@ function fire() {
       score += 100;
       scoreLabel.textContent = `SCORE ${String(score).padStart(3, '0')}`;
       statusLabel.textContent = 'TARGET HIT +100';
+      showHitMarker();
       target.visible = false;
       window.setTimeout(() => {
         target.position.set((Math.random() > .5 ? 1 : -1) * (10 + Math.random() * 3), -1, -18 - Math.random() * 95);
@@ -206,6 +297,11 @@ function animate() {
   const delta = Math.min(clock.getDelta(), .05);
 
   if (started) {
+    if (rifle) {
+      recoil = Math.max(0, recoil - delta * .8);
+      rifle.position.z = -.62 + recoil;
+      rifle.visible = !scoped;
+    }
     if (reloadTimer > 0) {
       reloadTimer -= delta;
       if (reloadTimer <= 0) {
