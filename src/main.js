@@ -146,9 +146,11 @@ function createCity(mapId = 'rainy-city') {
   scene.add(roof);
 
   const parapetMaterial = createMaterial(0x879394);
-  for (const [x, z, sx, sz] of [[0, 1, 24, .5], [0, 23, 24, .5], [-12, 12, .5, 22], [12, 12, .5, 22]]) {
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(sx, 1.5, sz), parapetMaterial);
-    wall.position.set(x, 12.75, z);
+  // Keep the rear and side parapets, but use a low front safety wall so it
+  // does not block the view down to the street from the shooting position.
+  for (const [x, z, sx, sz, wallHeight] of [[0, 23, 24, .5, 1.5], [-12, 12, .5, 22, 1.5], [12, 12, .5, 22, 1.5], [0, 1, 24, .5, .55]]) {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(sx, wallHeight, sz), parapetMaterial);
+    wall.position.set(x, 12 + wallHeight / 2, z);
     scene.add(wall);
   }
 
@@ -264,7 +266,7 @@ function createShootingPosition(kind) {
     positionRig = null;
   }
   helicopterRotor = null;
-  camera.position.set(0,13.1,12);pitch=-.12;yaw=0;
+  camera.position.set(0,13.1,3.8);pitch=-.32;yaw=0;
   if(kind==='high'){
     positionRig=new THREE.Group();
     const tower=new THREE.Mesh(new THREE.BoxGeometry(22,30,22),createMaterial(0x59666b));tower.position.set(0,14,-34);positionRig.add(tower);
