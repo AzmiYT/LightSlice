@@ -19,8 +19,8 @@ Choose a location and difficulty before entering the session.
 - Weapon-specific magazine sizes, fire rates, recoil, ranges, adjustable scope zoom and reload times.
 - Hold left-click for automatic rifle fire; use 1–4 or Q to switch weapons.
 - Three ammunition profiles: Standard, Precision and Heavy (V to cycle), each changing spread and damage.
-- Wind and distance-based bullet trajectory compensation, plus spread-based shotgun pellets.
-- Three ammunition profiles with distinct accuracy and damage trade-offs.
+- Reticle-aligned hitscan: scoped sniper shots follow the exact centre of the scope; weapon spread is applied in camera-space only where appropriate.
+- Shotgun pellets can register separate hits on multiple targets in one blast.
 - Moving traffic can also be hit for bonus points.
 - Individual ammunition reserves are maintained when switching weapons.
 - 18 moving pedestrian targets with hit reactions, varied clothing and accessories.
