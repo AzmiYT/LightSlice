@@ -20,8 +20,10 @@ const resultsScreen = document.querySelector('#results-screen');
 let scene, camera, renderer;
 let started = false;
 let scoped = false;
-const MAGAZINE_SIZE = 15;
-let ammo = MAGAZINE_SIZE;
+const WEAPONS = { sniper:{name:'M700 SNIPER',magazine:15,reload:2.15,delay:650,damage:250,pellets:1,spread:.0002,zoom:18,recoil:.16,range:260,automatic:false}, rifle:{name:'AR-15',magazine:30,reload:1.75,delay:115,damage:85,pellets:1,spread:.0045,zoom:34,recoil:.075,range:190,automatic:true}, pistol:{name:'9MM PISTOL',magazine:17,reload:1.35,delay:240,damage:100,pellets:1,spread:.006,zoom:48,recoil:.09,range:115,automatic:false}, shotgun:{name:'PUMP SHOTGUN',magazine:8,reload:2.4,delay:850,damage:70,pellets:8,spread:.035,zoom:52,recoil:.22,range:75,automatic:false} };
+const weaponOrder=['sniper','rifle','pistol','shotgun'];
+const weaponAmmo={sniper:15,rifle:30,pistol:17,shotgun:8};
+let activeWeapon='sniper', ammo=15, isFiring=false, weaponSway=0, windStrength=(Math.random()-.5)*2;
 let score = 0;
 let shotsFired = 0;
 let targetsHit = 0;
@@ -1055,9 +1057,7 @@ function updateCameraRotation() {
   camera.rotation.x = pitch;
 }
 
-function updateAmmo() {
-  ammoLabel.textContent = `${ammo} / ${MAGAZINE_SIZE}`;
-}
+function updateAmmo(){updateWeaponHud();}
 
 function updateStats() {
   const accuracy = shotsFired ? Math.round((targetsHit / shotsFired) * 100) : 0;
@@ -1082,15 +1082,17 @@ function updateSessionTimer() {
   return formatted;
 }
 
+function updateWeaponHud(){ const w=WEAPONS[activeWeapon]; ammoLabel.textContent=ammo+' / '+w.magazine; modeLabel.textContent=(scoped?'SCOPED · ':'')+w.name; }
+function switchWeapon(id){ if(!WEAPONS[id]||id===activeWeapon||reloadTimer>0)return; weaponAmmo[activeWeapon]=ammo; activeWeapon=id; ammo=weaponAmmo[id]; setScope(false); createRifle(); statusLabel.textContent='EQUIPPED '+WEAPONS[id].name; updateWeaponHud(); }
 function setScope(value) {
   scoped = value;
-  camera.fov = scoped ? 22 : 70;
+  camera.fov = scoped ? WEAPONS[activeWeapon].zoom : 70;
   camera.updateProjectionMatrix();
   scopeOverlay.style.display = scoped ? 'block' : 'none';
   crosshair.style.display = scoped ? 'none' : 'block';
   modeLabel.textContent = scoped ? 'SCOPED' : 'HIP FIRE';
   if (rifle) rifle.visible = !scoped;
-}
+  updateWeaponHud();
 
 function fire() {
   if (!started || document.pointerLockElement !== renderer.domElement || reloadTimer > 0) return;
@@ -1158,9 +1160,9 @@ function fire() {
   statusLabel.textContent = 'SHOT FIRED';
 }
 
-function reload() {
-  if (!started || reloadTimer > 0 || ammo === MAGAZINE_SIZE) return;
-  reloadTimer = 1.8;
+function reload(){
+  if(!started||reloadTimer>0||ammo===WEAPONS[activeWeapon].magazine)return;
+  reloadTimer=WEAPONS[activeWeapon].reload;
   statusLabel.textContent = 'RELOADING...';
   playReloadSound();
 }
@@ -1195,9 +1197,11 @@ function animate() {
 
   if (started) {
     updateSessionTimer();
+    if(isFiring&&WEAPONS[activeWeapon].automatic&&performance.now()-lastShotAt>=WEAPONS[activeWeapon].delay)fire();
     if (rifle) {
-      recoil = Math.max(0, recoil - delta * .8);
-      rifle.position.z = -.62 + recoil;
+      recoil=Math.max(0,recoil-delta*1.4);
+      weaponSway=THREE.MathUtils.lerp(weaponSway,scoped ? .0015 : .004,delta*2);
+      rifle.position.z=-.62+recoil+Math.sin(clock.elapsedTime*1.6)*weaponSway;
       boltCycle = Math.max(0, boltCycle - delta * 3.2);
       if (boltHandle) boltHandle.rotation.z = -Math.sin((1 - boltCycle) * Math.PI) * .95;
       rifle.visible = !scoped;
@@ -1225,7 +1229,8 @@ function animate() {
     if (reloadTimer > 0) {
       reloadTimer -= delta;
       if (reloadTimer <= 0) {
-        ammo = MAGAZINE_SIZE;
+        ammo=WEAPONS[activeWeapon].magazine;
+        weaponAmmo[activeWeapon]=ammo;
         updateAmmo();
         statusLabel.textContent = 'RELOADED';
       }
@@ -1283,8 +1288,10 @@ startButton.addEventListener('click', () => {
       target.userData.speed *= settings.speed;
       target.scale.setScalar(settings.scale);
     }
-    started = true;
-    sessionStartedAt = performance.now();
+    started=true;
+    for(const id of weaponOrder)weaponAmmo[id]=WEAPONS[id].magazine;
+    ammo=WEAPONS[activeWeapon].magazine;updateWeaponHud();
+    sessionStartedAt=performance.now();
     pausedAt = 0;
     pausedDuration = 0;
     loading.style.display = 'none';
@@ -1328,15 +1335,21 @@ game.addEventListener('contextmenu', event => event.preventDefault());
 game.addEventListener('mousedown', event => {
   if (!started || document.pointerLockElement !== renderer.domElement) return;
   if (event.button === 2) setScope(true);
-  if (event.button === 0) fire();
+  if(event.button===0){isFiring=true;fire();}
 });
-game.addEventListener('mouseup', event => {
-  if (event.button === 2 && scoped) setScope(false);
+game.addEventListener('mouseup',event=>{
+  if(event.button===0)isFiring=false;
+  if(event.button===2&&scoped)setScope(false);
 });
 
-window.addEventListener('keydown', event => {
+window.addEventListener('keydown',event=>{
   keys.add(event.code);
-  if (event.code === 'KeyR') reload();
+  if(event.code==='KeyR')reload();
+  if(event.code==='Digit1')switchWeapon('sniper');
+  if(event.code==='Digit2')switchWeapon('rifle');
+  if(event.code==='Digit3')switchWeapon('pistol');
+  if(event.code==='Digit4')switchWeapon('shotgun');
+  if(event.code==='KeyQ')switchWeapon(weaponOrder[(weaponOrder.indexOf(activeWeapon)+1)%weaponOrder.length]);
 });
 window.addEventListener('keyup', event => keys.delete(event.code));
 window.addEventListener('blur', () => keys.clear());
