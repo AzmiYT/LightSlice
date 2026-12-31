@@ -231,6 +231,7 @@ function createTarget(x, z, direction, speed) {
   body.position.y = .85;
   const head = new THREE.Mesh(new THREE.SphereGeometry(.25, 14, 12), skinMaterial);
   head.position.y = 1.55;
+  head.userData.isHead = true;
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(.095, .11, .16, 8), skinMaterial);
   neck.position.y = 1.34;
 
@@ -441,9 +442,11 @@ function fire() {
       target.userData.hit = true;
       target.userData.hitAt = performance.now();
       target.userData.hitDirection = Math.random() > .5 ? 1 : -1;
-      score += 100;
+      const headshot = hit.object.userData.isHead === true;
+      const points = headshot ? 250 : 100;
+      score += points;
       scoreLabel.textContent = `SCORE ${String(score).padStart(3, '0')}`;
-      statusLabel.textContent = 'TARGET HIT +100';
+      statusLabel.textContent = headshot ? 'HEADSHOT +250' : 'TARGET HIT +100';
       showHitMarker();
       window.setTimeout(() => {
         target.visible = false;
