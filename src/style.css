@@ -131,3 +131,5 @@ p { color: #aab8bc; }
  .results-grid strong{font-size:1.35rem}
  #systems-panel{top:112px}
 }
+
+#menu-record{margin:0 0 12px;color:#8ea7a0;font-size:.58rem;letter-spacing:.12em;font-variant-numeric:tabular-nums}
