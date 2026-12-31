@@ -105,7 +105,7 @@ function createCity(mapId = 'rainy-city') {
   renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, qualitySettings.pixelRatio));
   renderer.setSize(innerWidth, innerHeight);
-  renderer.shadowMap.enabled = false;
+  renderer.shadowMap.enabled = qualityLevel === 'high';
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -172,7 +172,9 @@ function createCity(mapId = 'rainy-city') {
   createTraffic();
   createRain();
 
-  for (let i = 0; i < qualitySettings.puddles; i++) {
+  const windowGeometry = new THREE.BoxGeometry(.85, 1.25, .045);
+  const windowMaterial = new THREE.MeshStandardMaterial({ color: 0x263b43, emissive: 0x6e827e, emissiveIntensity: .12, roughness: .38, metalness: .22 });
+  for (let i = 0; i < qualitySettings.buildings; i++) {
     const x = (Math.random() - .5) * 150;
     const z = -25 - Math.random() * 145;
     if (Math.abs(x) < 13) continue;
