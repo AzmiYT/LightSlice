@@ -46,3 +46,6 @@ p { color: #aab8bc; }
 .results-grid strong { color: #eaf3ef; font-size: 1.65rem; font-variant-numeric: tabular-nums; }
 #replay-button { border: 0; border-radius: 6px; padding: 14px 26px; background: #a7d4c4; color: #12232a; font-weight: 800; letter-spacing: .1em; cursor: pointer; }
 @media (max-width: 640px) { #end-session-button { padding: 6px 8px; font-size: .58rem; } }
+
+#session-time { color: #e4e8dc; font-size: .76rem; letter-spacing: .12em; font-variant-numeric: tabular-nums; text-shadow: 0 2px 8px #000; }
+@media (max-width: 640px) { #session-time { position: absolute; top: 72px; left: 16px; font-size: .68rem; } }
