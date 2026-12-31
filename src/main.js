@@ -36,7 +36,7 @@ const keys = new Set();
 const targets = [];
 const vehicles = [];
 let rainGeometry, rainPositions, rainVelocities, rainStreaks;
-let lightningLight, nextLightningAt = 0, lightningStartedAt = 0;
+let lightningLight, nextLightningAt = 0, lightningStartedAt = 0, pendingThunderAt = 0;
 const raycaster = new THREE.Raycaster();
 const clock = new THREE.Clock();
 const finalScore = document.querySelector('#final-score');
@@ -234,7 +234,12 @@ function updateLightning() {
   const now = performance.now();
   if (!lightningStartedAt && now >= nextLightningAt) {
     lightningStartedAt = now;
+    pendingThunderAt = now + 1600 + Math.random() * 2600;
     nextLightningAt = now + 9000 + Math.random() * 13000;
+  }
+  if (pendingThunderAt && now >= pendingThunderAt) {
+    playThunderSound();
+    pendingThunderAt = 0;
   }
   if (!lightningStartedAt) return;
 
@@ -535,10 +540,52 @@ function createRifle() {
   camera.add(rifle);
 }
 
+function ensureAudioContext() {
+  audioContext ??= new (window.AudioContext || window.webkitAudioContext)();
+  if (audioContext.state === 'suspended') audioContext.resume();
+  return audioContext;
+}
+
+function playThunderSound() {
+  // Thunder is deliberately delayed after the flash and built from filtered
+  // noise, giving it a soft distant roll instead of another sharp gunshot.
+  if (!audioContext || audioContext.state !== 'running') return;
+  try {
+    const now = audioContext.currentTime;
+    const duration = 4.8;
+    const buffer = audioContext.createBuffer(1, Math.floor(audioContext.sampleRate * duration), audioContext.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) {
+      const fade = Math.min(1, i / (audioContext.sampleRate * .18), (samples.length - i) / (audioContext.sampleRate * 1.1));
+      samples[i] = (Math.random() * 2 - 1) * Math.max(0, fade);
+    }
+
+    const source = audioContext.createBufferSource();
+    const lowpass = audioContext.createBiquadFilter();
+    const rumble = audioContext.createBiquadFilter();
+    const gain = audioContext.createGain();
+    source.buffer = buffer;
+    lowpass.type = 'lowpass';
+    lowpass.frequency.value = 190;
+    rumble.type = 'peaking';
+    rumble.frequency.value = 68;
+    rumble.Q.value = .8;
+    rumble.gain.value = 7;
+    gain.gain.setValueAtTime(.0001, now);
+    gain.gain.linearRampToValueAtTime(.16, now + .35);
+    gain.gain.setValueAtTime(.12, now + 1.2);
+    gain.gain.exponentialRampToValueAtTime(.0001, now + duration);
+    source.connect(lowpass).connect(rumble).connect(gain).connect(audioContext.destination);
+    source.start(now);
+    source.stop(now + duration);
+  } catch (error) {
+    // Thunder is atmospheric only; ignore audio failures.
+  }
+}
+
 function playShotSound() {
   try {
-    audioContext ??= new (window.AudioContext || window.webkitAudioContext)();
-    if (audioContext.state === 'suspended') audioContext.resume();
+    ensureAudioContext();
     const now = audioContext.currentTime;
     const oscillator = audioContext.createOscillator();
     const gain = audioContext.createGain();
