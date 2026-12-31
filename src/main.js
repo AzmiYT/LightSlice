@@ -136,19 +136,19 @@ function createCity(mapId = 'rainy-city') {
   scene.add(lightningLight);
   nextLightningAt = performance.now() + 6500 + Math.random() * 9000;
 
-  // Give the short-building rooftop a visible structure beneath it so the player is not standing on a floating platform.
-  const shortBuilding = new THREE.Mesh(new THREE.BoxGeometry(24, 28, 22), createMaterial(0x59666a));
-  shortBuilding.position.set(0, -14.5, 12);
+  // A real low-rise building supports the rooftop, with the playable deck clearly above street level.
+  const shortBuilding = new THREE.Mesh(new THREE.BoxGeometry(24, 12, 22), createMaterial(0x59666a));
+  shortBuilding.position.set(0, 5, 12);
   scene.add(shortBuilding);
   const roof = new THREE.Mesh(new THREE.BoxGeometry(24, 1, 22), createMaterial(0x59666a));
-  roof.position.set(0, 0, 12);
+  roof.position.set(0, 11.5, 12);
   roof.receiveShadow = true;
   scene.add(roof);
 
   const parapetMaterial = createMaterial(0x879394);
   for (const [x, z, sx, sz] of [[0, 1, 24, .5], [0, 23, 24, .5], [-12, 12, .5, 22], [12, 12, .5, 22]]) {
     const wall = new THREE.Mesh(new THREE.BoxGeometry(sx, 1.5, sz), parapetMaterial);
-    wall.position.set(x, 1.25, z);
+    wall.position.set(x, 12.75, z);
     scene.add(wall);
   }
 
@@ -264,7 +264,7 @@ function createShootingPosition(kind) {
     positionRig = null;
   }
   helicopterRotor = null;
-  camera.position.set(0,2.1,12);pitch=-.12;yaw=0;
+  camera.position.set(0,13.1,12);pitch=-.12;yaw=0;
   if(kind==='high'){
     positionRig=new THREE.Group();
     const tower=new THREE.Mesh(new THREE.BoxGeometry(22,30,22),createMaterial(0x59666b));tower.position.set(0,14,-34);positionRig.add(tower);
