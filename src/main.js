@@ -235,13 +235,48 @@ function createCityGrid(mapId){
  const palettes={'rainy-city':[0x53646a,0x6c7779,0x8a9290],'industrial-zone':[0x53595a,0x665b4c,0x777268],'coastal-district':[0x9b9b85,0x718a89,0x8d7660]},colors=palettes[mapId]||palettes['rainy-city'];
  for(let bx=-1;bx<=1;bx++)for(let bz=0;bz<4;bz++)for(const side of [-1,1]){const x=bx*31+side*8,z=-40-bz*36,w=12+(bz%2)*3,h=15+(bz%3)*8,d=17;const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),createMaterial(colors[(bz+bx+4)%3]));b.position.set(x,h/2-1,z);scene.add(b);const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.2,.35,d+.2),createMaterial(0x3b4548));roof.position.set(x,h-.8,z);scene.add(roof);}
 }
-function createShootingPosition(kind){
- if(positionRig){scene.remove(positionRig);positionRig.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.dispose());}});positionRig=null;}helicopterRotor=null;
- if(kind==='high'){positionRig=new THREE.Group();const tower=new THREE.Mesh(new THREE.BoxGeometry(20,28,20),createMaterial(0x59666b));tower.position.set(0,13,-2);positionRig.add(tower);const deck=new THREE.Mesh(new THREE.BoxGeometry(25,.8,25),createMaterial(0x879394));deck.position.set(0,27,-2);positionRig.add(deck);camera.position.set(0,29,9);pitch=-.45;}
- else if(kind==='helicopter'){positionRig=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.15,4.2),createMaterial(0x263b3b));positionRig.add(body);const nose=new THREE.Mesh(new THREE.SphereGeometry(1,12,10),createMaterial(0x344f50));nose.scale.set(.95,.65,.85);nose.position.z=-1.8;positionRig.add(nose);const tail=new THREE.Mesh(new THREE.BoxGeometry(.22,.22,4.3),createMaterial(0x4b5558));tail.position.set(0,.25,3.4);positionRig.add(tail);const rotor=new THREE.Group();for(let i=0;i<2;i++){const blade=new THREE.Mesh(new THREE.BoxGeometry(.18,.05,7.5),createMaterial(0x151b1d));blade.rotation.y=i*Math.PI/2;rotor.add(blade);}rotor.position.y=.85;positionRig.add(rotor);helicopterRotor=rotor;positionRig.position.set(0,19,8);camera.position.set(0,19,7.4);pitch=-.12;}
- else if(kind==='car'){positionRig=new THREE.Group();const shell=new THREE.Mesh(new THREE.BoxGeometry(2.5,1.05,4.8),createMaterial(0x344c59));shell.position.y=.75;positionRig.add(shell);const cabin=new THREE.Mesh(new THREE.BoxGeometry(2.05,.85,2.1),createMaterial(0x18292e));cabin.position.set(0,1.55,.25);positionRig.add(cabin);positionRig.position.set(0,-1,-3);camera.position.set(0,2.15,1.2);pitch=-.12;}
- else{camera.position.set(0,4,14);pitch=-.12;}
- if(positionRig)scene.add(positionRig);camera.rotation.order='YXZ';updateCameraRotation();
+function createShootingPosition(kind) {
+  if (positionRig) {
+    scene.remove(positionRig);
+    positionRig.traverse(object => {
+      if (object.geometry) object.geometry.dispose();
+      if (object.material) (Array.isArray(object.material) ? object.material : [object.material]).forEach(material => material.dispose());
+    });
+    positionRig = null;
+  }
+  helicopterRotor = null;
+  camera.position.set(0,3.5,14);pitch=-.12;yaw=0;
+  if(kind==='high'){
+    positionRig=new THREE.Group();
+    const tower=new THREE.Mesh(new THREE.BoxGeometry(22,30,22),createMaterial(0x59666b));tower.position.set(0,14,-34);positionRig.add(tower);
+    const deck=new THREE.Mesh(new THREE.BoxGeometry(27,.8,27),createMaterial(0x879394));deck.position.set(0,29.4,-34);positionRig.add(deck);
+    const railMat=createMaterial(0x9ba8a7);
+    for(const [x,z,w,d] of [[0,-47,27,.35],[0,-21,27,.35],[-13.3,-34,.35,26],[13.3,-34,.35,26]]){const rail=new THREE.Mesh(new THREE.BoxGeometry(w,1.15,d),railMat);rail.position.set(x,30.35,z);positionRig.add(rail);}
+    scene.add(positionRig);camera.position.set(0,31.2,-23.2);pitch=-.34;
+  }else if(kind==='helicopter'){
+    positionRig=new THREE.Group();
+    const fuselage=new THREE.Mesh(new THREE.BoxGeometry(2.5,1.35,4.8),new THREE.MeshStandardMaterial({color:0x263b3b,metalness:.45,roughness:.42}));positionRig.add(fuselage);
+    const nose=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),new THREE.MeshStandardMaterial({color:0x527078,metalness:.35,roughness:.24,transparent:true,opacity:.72}));nose.scale.set(1.05,.72,.85);nose.position.set(0,.05,-2.05);positionRig.add(nose);
+    const tail=new THREE.Mesh(new THREE.BoxGeometry(.24,.25,4.6),createMaterial(0x4b5558));tail.position.set(0,.2,4.15);positionRig.add(tail);
+    const fin=new THREE.Mesh(new THREE.BoxGeometry(.2,1.2,.8),createMaterial(0x35474b));fin.position.set(0,.65,6.05);positionRig.add(fin);
+    const rotor=new THREE.Group(),bladeMat=createMaterial(0x111719);
+    for(let i=0;i<2;i++){const blade=new THREE.Mesh(new THREE.BoxGeometry(.2,.06,8.5),bladeMat);blade.rotation.y=i*Math.PI/2;rotor.add(blade);}
+    rotor.position.y=1.05;positionRig.add(rotor);helicopterRotor=rotor;
+    const tailRotor=new THREE.Group(),ta=new THREE.Mesh(new THREE.BoxGeometry(.12,.06,1.8),bladeMat),tb=ta.clone();tb.rotation.z=Math.PI/2;tailRotor.add(ta,tb);tailRotor.position.set(.2,.55,6.25);positionRig.add(tailRotor);positionRig.userData.tailRotor=tailRotor;
+    positionRig.position.set(0,20,-4);scene.add(positionRig);camera.position.set(0,20.15,-5.05);pitch=-.1;
+  }else if(kind==='car'){
+    positionRig=new THREE.Group();
+    const paint=new THREE.MeshStandardMaterial({color:0x344c59,metalness:.55,roughness:.32}),glass=new THREE.MeshStandardMaterial({color:0x6f9299,metalness:.25,roughness:.18,transparent:true,opacity:.24,side:THREE.DoubleSide}),dark=createMaterial(0x171d20);
+    const chassis=new THREE.Mesh(new THREE.BoxGeometry(2.5,.55,5.1),paint);chassis.position.y=.62;positionRig.add(chassis);
+    const hood=new THREE.Mesh(new THREE.BoxGeometry(2.45,.35,1.45),paint);hood.position.set(0,1.03,-1.65);positionRig.add(hood);
+    const roof=new THREE.Mesh(new THREE.BoxGeometry(2.05,.18,2.15),paint);roof.position.set(0,1.95,.25);positionRig.add(roof);
+    for(const x of [-.98,.98])for(const z of [-.75,1.25]){const pillar=new THREE.Mesh(new THREE.BoxGeometry(.13,1.05,.13),paint);pillar.position.set(x,1.48,z);positionRig.add(pillar);}
+    const windshield=new THREE.Mesh(new THREE.PlaneGeometry(1.85,.85),glass);windshield.position.set(0,1.48,-.88);windshield.rotation.x=-.16;positionRig.add(windshield);
+    const rearGlass=new THREE.Mesh(new THREE.PlaneGeometry(1.8,.75),glass);rearGlass.position.set(0,1.48,1.25);rearGlass.rotation.x=Math.PI+.16;positionRig.add(rearGlass);
+    for(const x of [-1.28,1.28])for(const z of [-1.65,1.65]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.24,14),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.48,z);positionRig.add(wheel);}
+    positionRig.position.set(0,-1,-12);scene.add(positionRig);camera.position.set(0,1.58,-12.65);pitch=-.08;
+  }
+  camera.rotation.order='YXZ';updateCameraRotation();
 }
 function createMapLandmarks(mapId) {
   const addBox = (x, y, z, w, h, d, color, materialOptions = {}) => {
@@ -1486,7 +1521,28 @@ function animate() {
   }
 
   if (started) {
-    if(selectedPosition==='helicopter'&&positionRig){const f=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw)),r=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw)),v=18*delta;if(keys.has('KeyW'))positionRig.position.addScaledVector(f,v);if(keys.has('KeyS'))positionRig.position.addScaledVector(f,-v);if(keys.has('KeyA'))positionRig.position.addScaledVector(r,-v);if(keys.has('KeyD'))positionRig.position.addScaledVector(r,v);if(keys.has('Space'))positionRig.position.y+=v;if(keys.has('ControlLeft')||keys.has('ControlRight'))positionRig.position.y-=v;positionRig.position.y=THREE.MathUtils.clamp(positionRig.position.y,7,65);positionRig.position.x=THREE.MathUtils.clamp(positionRig.position.x,-85,85);positionRig.position.z=THREE.MathUtils.clamp(positionRig.position.z,-155,35);camera.position.copy(positionRig.position).add(new THREE.Vector3(0,.15,-.55));if(helicopterRotor)helicopterRotor.rotation.y+=delta*22;}
+    if((selectedPosition==='helicopter'||selectedPosition==='car')&&positionRig){
+      const f=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw)),r=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw)),v=(selectedPosition==='helicopter'?20:11)*delta;
+      if(keys.has('KeyW'))positionRig.position.addScaledVector(f,v);
+      if(keys.has('KeyS'))positionRig.position.addScaledVector(f,-v);
+      if(keys.has('KeyA')){if(selectedPosition==='helicopter')positionRig.position.addScaledVector(r,-v);else yaw+=delta*.8;}
+      if(keys.has('KeyD')){if(selectedPosition==='helicopter')positionRig.position.addScaledVector(r,v);else yaw-=delta*.8;}
+      if(selectedPosition==='helicopter'){
+        if(keys.has('Space'))positionRig.position.y+=v;
+        if(keys.has('ControlLeft')||keys.has('ControlRight'))positionRig.position.y-=v;
+        positionRig.position.y=THREE.MathUtils.clamp(positionRig.position.y,7,65);
+        positionRig.position.x=THREE.MathUtils.clamp(positionRig.position.x,-85,85);
+        positionRig.position.z=THREE.MathUtils.clamp(positionRig.position.z,-155,35);
+        if(helicopterRotor)helicopterRotor.rotation.y+=delta*28;
+        if(positionRig.userData.tailRotor)positionRig.userData.tailRotor.rotation.x+=delta*30;
+        camera.position.set(positionRig.position.x,positionRig.position.y+.15,positionRig.position.z-1.05);
+      }else{
+        positionRig.position.x=THREE.MathUtils.clamp(positionRig.position.x,-46,46);
+        positionRig.position.z=THREE.MathUtils.clamp(positionRig.position.z,-145,15);
+        camera.position.set(positionRig.position.x,positionRig.position.y+2.58,positionRig.position.z-.65);
+      }
+      updateCameraRotation();
+    }
     updateSessionTimer();
     updateGameSystems(delta);
     if(!started){renderer?.render(scene,camera);return;}
