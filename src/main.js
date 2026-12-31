@@ -35,6 +35,7 @@ let audioContext;
 const keys = new Set();
 const targets = [];
 const vehicles = [];
+let rainGeometry, rainPositions, rainVelocities, rainStreaks;
 const raycaster = new THREE.Raycaster();
 const clock = new THREE.Clock();
 const finalScore = document.querySelector('#final-score');
@@ -116,6 +117,7 @@ function createCity() {
 
   createStreetDetails();
   createTraffic();
+  createRain();
 
   for (let i = 0; i < 34; i++) {
     const x = (Math.random() - .5) * 150;
@@ -184,6 +186,60 @@ function createStreetDetails() {
   }
 }
 
+
+function createRain() {
+  // Lightweight camera-following rain: enough streaks to sell the weather,
+  // without filling the scene with expensive individual meshes.
+  const count = 720;
+  rainPositions = new Float32Array(count * 6);
+  rainVelocities = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const x = (Math.random() - .5) * 90;
+    const y = Math.random() * 42;
+    const z = (Math.random() - .5) * 90;
+    const length = .55 + Math.random() * .55;
+    const offset = i * 6;
+    rainPositions[offset] = x;
+    rainPositions[offset + 1] = y;
+    rainPositions[offset + 2] = z;
+    rainPositions[offset + 3] = x - .08;
+    rainPositions[offset + 4] = y - length;
+    rainPositions[offset + 5] = z;
+    rainVelocities[i] = 22 + Math.random() * 13;
+  }
+
+  rainGeometry = new THREE.BufferGeometry();
+  rainGeometry.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
+  const material = new THREE.LineBasicMaterial({
+    color: 0xb9d5df, transparent: true, opacity: .38, depthWrite: false
+  });
+  rainStreaks = new THREE.LineSegments(rainGeometry, material);
+  rainStreaks.frustumCulled = false;
+  scene.add(rainStreaks);
+}
+
+function updateRain(delta) {
+  if (!rainPositions || !camera) return;
+  const cameraPosition = camera.position;
+  for (let i = 0; i < rainVelocities.length; i++) {
+    const offset = i * 6;
+    rainPositions[offset + 1] -= rainVelocities[i] * delta;
+    rainPositions[offset + 4] -= rainVelocities[i] * delta;
+    if (rainPositions[offset + 1] < cameraPosition.y - 12) {
+      const x = cameraPosition.x + (Math.random() - .5) * 90;
+      const y = cameraPosition.y + 26 + Math.random() * 18;
+      const z = cameraPosition.z + (Math.random() - .5) * 90;
+      const length = .55 + Math.random() * .55;
+      rainPositions[offset] = x;
+      rainPositions[offset + 1] = y;
+      rainPositions[offset + 2] = z;
+      rainPositions[offset + 3] = x - .08;
+      rainPositions[offset + 4] = y - length;
+      rainPositions[offset + 5] = z;
+    }
+  }
+  rainGeometry.attributes.position.needsUpdate = true;
+}
 
 function createTraffic() {
   const vehicleColors = [0x9c5146, 0x526f83, 0xc4b78f, 0x454b50, 0x7c8b68];
@@ -531,6 +587,8 @@ function endSession() {
 function animate() {
   requestAnimationFrame(animate);
   const delta = Math.min(clock.getDelta(), .05);
+
+  updateRain(delta);
 
   if (started) {
     updateSessionTimer();
