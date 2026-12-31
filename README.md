@@ -15,7 +15,13 @@ Choose a location and difficulty before entering the session.
 - Fixed rooftop vantage point with first-person mouse-look.
 - Hold right-click to scope; left-click to fire.
 - Hold Shift while scoped to steady your aim temporarily.
-- 15-round magazine with reload on R.
+- Four switchable weapons: M700 sniper, AR-15, 9mm pistol and pump shotgun.
+- Weapon-specific magazine sizes, fire rates, recoil, ranges, scope zoom and reload times.
+- Hold left-click for automatic rifle fire; use 1–4 or Q to switch weapons.
+- Three ammunition profiles: Standard, Precision and Heavy (V to cycle), each changing spread and damage.
+- Wind and distance-based bullet trajectory compensation, plus spread-based shotgun pellets.
+- Moving traffic can also be hit for bonus points.
+- Individual ammunition reserves are maintained when switching weapons.
 - 18 moving pedestrian targets with hit reactions, varied clothing and accessories.
 - Body hits award 100 points; headshots award 250.
 - Session statistics, accuracy, score and end-of-session summary.
@@ -32,6 +38,9 @@ Choose a location and difficulty before entering the session.
 | Hold Shift while scoped | Steady aim |
 | Left-click | Fire |
 | R | Reload |
+| 1–4 | Select weapon |
+| Q | Cycle weapon |
+| V | Cycle ammunition type |
 | Esc | Pause / release mouse |
 
 ## Tech
