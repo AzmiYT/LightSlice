@@ -36,6 +36,7 @@ let rainAudioStarted = false;
 const keys = new Set();
 const targets = [];
 const vehicles = [];
+const shellCasings = [];
 let rainGeometry, rainPositions, rainVelocities, rainStreaks;
 let lightningLight, nextLightningAt = 0, lightningStartedAt = 0, pendingThunderAt = 0;
 const raycaster = new THREE.Raycaster();
@@ -669,6 +670,53 @@ function playShotSound() {
   }
 }
 
+function ejectShellCasing() {
+  const casingMaterial = new THREE.MeshStandardMaterial({
+    color: 0xc49a45, metalness: .78, roughness: .28
+  });
+  const casing = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .14, 8), casingMaterial);
+  casing.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+
+  const cameraRight = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+  const cameraUp = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+  const cameraForward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+  const origin = new THREE.Vector3();
+  camera.getWorldPosition(origin);
+  casing.position.copy(origin)
+    .addScaledVector(cameraRight, .48)
+    .addScaledVector(cameraUp, -.28)
+    .addScaledVector(cameraForward, .72);
+
+  scene.add(casing);
+  shellCasings.push({
+    mesh: casing,
+    velocity: cameraRight.multiplyScalar(2.2 + Math.random() * 1.2)
+      .addScaledVector(cameraUp, 1.4 + Math.random() * .8)
+      .addScaledVector(cameraForward, .4 + Math.random() * .8),
+    spin: new THREE.Vector3(7 + Math.random() * 8, 5 + Math.random() * 7, 6 + Math.random() * 8),
+    age: 0
+  });
+}
+
+function updateShellCasings(delta) {
+  for (let i = shellCasings.length - 1; i >= 0; i--) {
+    const casing = shellCasings[i];
+    casing.age += delta;
+    casing.velocity.y -= 9.8 * delta;
+    casing.mesh.position.addScaledVector(casing.velocity, delta);
+    casing.mesh.rotation.x += casing.spin.x * delta;
+    casing.mesh.rotation.y += casing.spin.y * delta;
+    casing.mesh.rotation.z += casing.spin.z * delta;
+
+    if (casing.age > 3.5 || casing.mesh.position.y < -1.2) {
+      scene.remove(casing.mesh);
+      casing.mesh.geometry.dispose();
+      casing.mesh.material.dispose();
+      shellCasings.splice(i, 1);
+    }
+  }
+}
+
 function showHitMarker() {
   crosshair.dataset.hit = 'true';
   window.setTimeout(() => delete crosshair.dataset.hit, 180);
@@ -752,6 +800,7 @@ function fire() {
     window.setTimeout(() => { if (muzzleFlash) muzzleFlash.visible = false; }, 65);
   }
   playShotSound();
+  ejectShellCasing();
   raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
   const intersections = raycaster.intersectObjects(targets.filter(target => !target.userData.hit), true);
   const hit = intersections[0];
@@ -818,6 +867,7 @@ function animate() {
 
   updateRain(delta);
   updateLightning();
+  if (started) updateShellCasings(delta);
 
   if (started) {
     updateSessionTimer();
