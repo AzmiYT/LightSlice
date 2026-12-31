@@ -30,11 +30,13 @@ let qualitySettings = QUALITY_PRESETS.medium;
 const SAVE_KEY = 'lightslice-profile-v1';
 let profile = { credits: 0, xp: 0, level: 1, bestScore: 0, contractsCompleted: 0, records: {}, dailyClaimed: '' };
 try { const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (saved && typeof saved === 'object') profile = { ...profile, ...saved }; } catch (error) { /* Local persistence is optional. */ }
+profile.records = profile.records && typeof profile.records === 'object' ? profile.records : {};
+profile.dailyClaimed = typeof profile.dailyClaimed === 'string' ? profile.dailyClaimed : '';
 let contract = { goal: 3, progress: 0, reward: 250, remaining: 90, duration: 90 };
 let combo = 0, comboTimer = 0, sessionCredits = 0, sessionContracts = 0, systemsHudClock = 0;
 let selectedMode = 'contracts', modeTimeRemaining = 0, modeHits = 0, modeHeadshots = 0, dailyCompleted = false;
 const MODE_CONFIG = { contracts: { label: 'CONTRACT RUN', duration: 0 }, timeattack: { label: 'TIME ATTACK', duration: 120 }, precision: { label: 'PRECISION TRIAL', duration: 90 }, daily: { label: 'DAILY OPS', duration: 120 } };
-const dailyKey = new Date().toISOString().slice(0, 10);
+const dailyKey = (() => { const d = new Date(); return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-'); })();
 let scoped = false;
 const WEAPONS = { sniper:{name:'M700 SNIPER',magazine:15,reload:2.15,delay:650,damage:250,pellets:1,spread:.0002,zoom:18,recoil:.16,range:260,automatic:false}, rifle:{name:'AR-15',magazine:30,reload:1.75,delay:115,damage:85,pellets:1,spread:.0045,zoom:34,recoil:.075,range:190,automatic:true}, pistol:{name:'9MM PISTOL',magazine:17,reload:1.35,delay:240,damage:100,pellets:1,spread:.006,zoom:48,recoil:.09,range:115,automatic:false}, shotgun:{name:'PUMP SHOTGUN',magazine:8,reload:2.4,delay:850,damage:70,pellets:8,spread:.035,zoom:52,recoil:.22,range:75,automatic:false} };
 const weaponOrder=['sniper','rifle','pistol','shotgun'];
@@ -1257,8 +1259,8 @@ function updateSystemsHud() {
   const panel = document.querySelector('#systems-panel');
   if (!panel) return;
   const set = (selector, value) => { const node = panel.querySelector(selector); if (node) node.textContent = value; };
-  set('[data-contract-progress]', contract.progress + ' / ' + contract.goal);
-  set('[data-contract-time]', Math.ceil(contract.remaining) + 's');
+  set('[data-contract-progress]', selectedMode==='daily' ? Math.min(modeHits,12)+' / 12' : selectedMode==='contracts' ? contract.progress+' / '+contract.goal : modeHits+' HITS');
+  set('[data-contract-time]', selectedMode==='contracts' ? Math.ceil(contract.remaining)+'s' : Math.ceil(modeTimeRemaining)+'s');
   set('[data-wallet]', '₦' + profile.credits.toLocaleString());
   set('[data-rank]', 'LVL ' + profile.level + ' · ' + profile.xp + ' / ' + xpForNextLevel() + ' XP');
   set('[data-combo]', combo > 1 ? '×' + combo + ' STREAK' : 'NO STREAK');
