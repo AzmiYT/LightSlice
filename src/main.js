@@ -528,7 +528,7 @@ function updateLightning() {
 function createRain() {
   // Lightweight camera-following rain: enough streaks to sell the weather,
   // without filling the scene with expensive individual meshes.
-  const count = qualitySettings.rain;
+  const count = 420;
   rainPositions = new Float32Array(count * 6);
   rainVelocities = new Float32Array(count);
   for (let i = 0; i < count; i++) {
@@ -553,13 +553,14 @@ function createRain() {
   });
   rainStreaks = new THREE.LineSegments(rainGeometry, material);
   rainStreaks.frustumCulled = false;
+  rainGeometry.setDrawRange(0, qualitySettings.rain * 2);
   scene.add(rainStreaks);
 }
 
 function updateRain(delta) {
   if (!rainPositions || !camera) return;
   const cameraPosition = camera.position;
-  for (let i = 0; i < rainVelocities.length; i++) {
+  for (let i = 0; i < qualitySettings.rain; i++) {
     const offset = i * 6;
     rainPositions[offset + 1] -= rainVelocities[i] * delta;
     rainPositions[offset + 4] -= rainVelocities[i] * delta;
@@ -1595,6 +1596,17 @@ try {
   qualityLevel = graphicsSelect ? graphicsSelect.value : 'medium';
   qualitySettings = QUALITY_PRESETS[qualityLevel] || QUALITY_PRESETS.medium;
   createCity(mapSelect ? mapSelect.value : 'rainy-city');
+  if (graphicsSelect) graphicsSelect.addEventListener('change', () => {
+    qualityLevel = graphicsSelect.value;
+    qualitySettings = QUALITY_PRESETS[qualityLevel] || QUALITY_PRESETS.medium;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, qualitySettings.pixelRatio));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.enabled = qualityLevel === 'high';
+    const sun = scene.children.find(object => object.isDirectionalLight && object !== lightningLight);
+    if (sun) sun.castShadow = qualityLevel === 'high';
+    if (rainGeometry) rainGeometry.setDrawRange(0, qualitySettings.rain * 2);
+  });
+
   loading.style.display = 'none';
   animate();
 } catch (error) {
