@@ -23,3 +23,8 @@ p { color: #aab8bc; }
 .scope-crosshair::before, .scope-crosshair::after { content: ""; position: absolute; background: rgba(230,240,230,.75); left: 50%; top: 50%; transform: translate(-50%,-50%); }
 .scope-crosshair::before { width: 1px; height: min(70vh, 70vw); }
 .scope-crosshair::after { height: 1px; width: min(70vh, 70vw); }
+
+#crosshair[data-hit="true"] { width: 17px; height: 17px; border: 2px solid #f2df9a; border-radius: 50%; box-shadow: 0 0 10px rgba(242,223,154,.65); }
+#scope-overlay { background: radial-gradient(circle, transparent 0 34%, rgba(0,0,0,.94) 35%); }
+.scope-ring { box-shadow: 0 0 0 2px rgba(0,0,0,.65), inset 0 0 28px rgba(0,0,0,.2); }
+#status { text-shadow: 0 2px 8px #000; }
