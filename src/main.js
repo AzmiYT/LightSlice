@@ -30,7 +30,7 @@ let yaw = 0;
 let pitch = -0.12;
 let reloadTimer = 0;
 let lastShotAt = 0;
-let rifle, muzzleFlash, recoil = 0;
+let rifle, muzzleFlash, boltHandle, boltCycle = 0, recoil = 0;
 let audioContext;
 let rainAudioStarted = false;
 const keys = new Set();
@@ -530,6 +530,18 @@ function createRifle() {
   grip.rotation.x = -.18;
   rifle.add(grip);
 
+  // Small side bolt handle; it cycles after each shot for a tactile rifle action.
+  boltHandle = new THREE.Group();
+  boltHandle.position.set(.105, .065, -.28);
+  const boltStem = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, .19, 8), black);
+  boltStem.rotation.z = Math.PI / 2;
+  boltStem.position.x = .09;
+  boltHandle.add(boltStem);
+  const boltKnob = new THREE.Mesh(new THREE.SphereGeometry(.055, 10, 8), dark);
+  boltKnob.position.x = .19;
+  boltHandle.add(boltKnob);
+  rifle.add(boltHandle);
+
   muzzleFlash = new THREE.Mesh(
     new THREE.ConeGeometry(.12, .32, 10),
     new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: .9 })
@@ -859,6 +871,7 @@ function fire() {
   updateAmmo();
   updateStats();
   recoil = .12;
+  boltCycle = 1;
   if (muzzleFlash) {
     muzzleFlash.visible = true;
     window.setTimeout(() => { if (muzzleFlash) muzzleFlash.visible = false; }, 65);
@@ -946,6 +959,8 @@ function animate() {
     if (rifle) {
       recoil = Math.max(0, recoil - delta * .8);
       rifle.position.z = -.62 + recoil;
+      boltCycle = Math.max(0, boltCycle - delta * 3.2);
+      if (boltHandle) boltHandle.rotation.z = -Math.sin((1 - boltCycle) * Math.PI) * .95;
       rifle.visible = !scoped;
     }
     if (reloadTimer > 0) {
