@@ -10,12 +10,15 @@ const scopeOverlay = document.querySelector('#scope-overlay');
 const modeLabel = document.querySelector('#mode-label');
 const ammoLabel = document.querySelector('#ammo');
 const statusLabel = document.querySelector('#status');
+const statsLabel = document.querySelector('#stats');
 
 let scene, camera, renderer;
 let started = false;
 let scoped = false;
 let ammo = 5;
 let score = 0;
+let shotsFired = 0;
+let targetsHit = 0;
 let yaw = 0;
 let pitch = -0.12;
 let reloadTimer = 0;
@@ -400,6 +403,11 @@ function updateAmmo() {
   ammoLabel.textContent = `${ammo} / 5`;
 }
 
+function updateStats() {
+  const accuracy = shotsFired ? Math.round((targetsHit / shotsFired) * 100) : 0;
+  statsLabel.textContent = `SHOTS ${shotsFired} · HITS ${targetsHit} · ACC ${accuracy}%`;
+}
+
 function setScope(value) {
   scoped = value;
   camera.fov = scoped ? 22 : 70;
@@ -422,7 +430,9 @@ function fire() {
   }
 
   ammo--;
+  shotsFired++;
   updateAmmo();
+  updateStats();
   recoil = .12;
   if (muzzleFlash) {
     muzzleFlash.visible = true;
@@ -444,6 +454,8 @@ function fire() {
       target.userData.hitDirection = Math.random() > .5 ? 1 : -1;
       const headshot = hit.object.userData.isHead === true;
       const points = headshot ? 250 : 100;
+      targetsHit++;
+      updateStats();
       score += points;
       scoreLabel.textContent = `SCORE ${String(score).padStart(3, '0')}`;
       statusLabel.textContent = headshot ? 'HEADSHOT +250' : 'TARGET HIT +100';
