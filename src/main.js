@@ -172,32 +172,26 @@ function createCity(mapId = 'rainy-city') {
       createMaterial(new THREE.Color().setHSL(map.buildingHue + (Math.random() - .5) * .08, map.buildingSat, map.buildingLight + Math.random() * .16))
     );
     building.position.set(x, h / 2 - 1, z);
-    building.castShadow = true;
-    building.receiveShadow = true;
+    building.castShadow = false;
+    building.receiveShadow = false;
     scene.add(building);
 
-    // Repeated inset window panels add scale and readable architecture.
-    const windowMaterial = new THREE.MeshStandardMaterial({
-      color: 0x263b43, emissive: 0x6e827e, emissiveIntensity: .12,
-      roughness: .38, metalness: .22
-    });
+    // Instanced facade panels reduce separate draw calls.
     const columns = Math.max(1, Math.min(4, Math.floor(w / 4)));
     const rows = Math.max(1, Math.min(6, Math.floor(h / 6)));
+    const windowPanels = new THREE.InstancedMesh(windowGeometry, windowMaterial, columns * rows);
+    let windowIndex = 0;
+    const transform = new THREE.Object3D();
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < columns; col++) {
-        const windowPanel = new THREE.Mesh(
-          new THREE.BoxGeometry(.85, 1.25, .045),
-          windowMaterial
-        );
         const xOffset = (col - (columns - 1) / 2) * (w / (columns + .5));
-        windowPanel.position.set(
-          x + xOffset,
-          -1 + 3.1 + row * 4.2,
-          z + d / 2 + .025
-        );
-        scene.add(windowPanel);
+        transform.position.set(x + xOffset, -1 + 3.1 + row * 4.2, z + d / 2 + .025);
+        transform.updateMatrix();
+        windowPanels.setMatrixAt(windowIndex++, transform.matrix);
       }
     }
+    windowPanels.instanceMatrix.needsUpdate = true;
+    scene.add(windowPanels);
   }
 
   createTargets();
@@ -313,7 +307,9 @@ function createPuddles() {
   });
   // Irregular, flattened patches give the road a wet sheen without costly
   // real-time reflections or additional lights.
-  for (let i = 0; i < 34; i++) {
+  const windowGeometry = new THREE.BoxGeometry(.85, 1.25, .045);
+  const windowMaterial = new THREE.MeshStandardMaterial({ color: 0x263b43, emissive: 0x6e827e, emissiveIntensity: .12, roughness: .38, metalness: .22 });
+  for (let i = 0; i < qualitySettings.buildings; i++) {
     const puddle = new THREE.Mesh(
       new THREE.CircleGeometry(1, 12),
       puddleMaterial.clone()
