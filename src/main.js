@@ -1094,72 +1094,47 @@ function setScope(value) {
   if (rifle) rifle.visible = !scoped;
   updateWeaponHud();
 
-function fire() {
-  if (!started || document.pointerLockElement !== renderer.domElement || reloadTimer > 0) return;
-  const now = performance.now();
-  if (now - lastShotAt < 350) return;
-  lastShotAt = now;
-
-  if (ammo <= 0) {
-    statusLabel.textContent = 'OUT OF AMMO — PRESS R';
-    return;
+function fire(){
+  if(!started||document.pointerLockElement!==renderer.domElement||reloadTimer>0)return;
+  const w=WEAPONS[activeWeapon],now=performance.now();
+  if(now-lastShotAt<w.delay)return;
+  if(ammo<=0){statusLabel.textContent='OUT OF AMMO — PRESS R';return;}
+  lastShotAt=now;ammo--;weaponAmmo[activeWeapon]=ammo;shotsFired++;updateAmmo();updateStats();
+  recoil=w.recoil;boltCycle=(activeWeapon==='sniper'||activeWeapon==='shotgun')?1:0;
+  if(muzzleFlash){muzzleFlash.visible=true;window.setTimeout(()=>{if(muzzleFlash)muzzleFlash.visible=false;},65);}
+  playShotSound();ejectShellCasing();
+  const origin=new THREE.Vector3();camera.getWorldPosition(origin);
+  const base=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
+  const hits=[];
+  for(let i=0;i<w.pellets;i++){
+    const dir=base.clone();
+    dir.x+=(Math.random()-.5)*w.spread+windStrength*.000045*w.range;
+    dir.y+=(Math.random()-.5)*w.spread-.000018*w.range;
+    dir.normalize();raycaster.set(origin,dir);raycaster.far=w.range;
+    const found=raycaster.intersectObjects(targets.filter(t=>!t.userData.hit),true);
+    if(found.length)hits.push(found[0]);
   }
-
-  ammo--;
-  shotsFired++;
-  updateAmmo();
-  updateStats();
-  recoil = .12;
-  boltCycle = 1;
-  if (muzzleFlash) {
-    muzzleFlash.visible = true;
-    window.setTimeout(() => { if (muzzleFlash) muzzleFlash.visible = false; }, 65);
-  }
-  playShotSound();
-  ejectShellCasing();
-  raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
-  const intersections = raycaster.intersectObjects(targets.filter(target => !target.userData.hit), true);
-  const hit = intersections[0];
-  const trailEnd = hit ? hit.point : raycaster.ray.origin.clone().addScaledVector(raycaster.ray.direction, 180);
-  showBulletTrail(trailEnd);
-
-  if (hit) {
-    let target = hit.object;
-    while (target && !targets.includes(target)) target = target.parent;
-    if (target && !target.userData.hit) {
-      target.userData.hit = true;
-      target.userData.hitAt = performance.now();
-      target.userData.hitDirection = Math.random() > .5 ? 1 : -1;
-      const headshot = hit.object.userData.isHead === true;
-      const points = headshot ? 250 : 100;
-      createHitEffect(hit.point, headshot);
-      playHitSound(headshot);
-      targetsHit++;
-      updateStats();
-      score += points;
-      scoreLabel.textContent = `SCORE ${String(score).padStart(3, '0')}`;
-      statusLabel.textContent = headshot ? 'HEADSHOT +250' : 'TARGET HIT +100';
-      showHitMarker();
-      window.setTimeout(() => {
-        target.visible = false;
-      }, 620);
-      window.setTimeout(() => {
-        target.position.set((Math.random() > .5 ? 1 : -1) * (10 + Math.random() * 3), -1, -18 - Math.random() * 95);
-        target.rotation.set(0, 0, 0);
-        target.position.y = -1;
-        // Clear the previous takedown pose before this NPC returns to the street.
-        for (const limb of target.userData.limbs) limb.rotation.set(0, 0, 0);
-        target.userData.phase = Math.random() * 6;
-        target.userData.direction = Math.random() > .5 ? 1 : -1;
-        target.userData.hit = false;
-        target.visible = true;
-      }, 2200);
-      return;
+  raycaster.far=180;
+  const hit=hits.sort((x,y)=>x.distance-y.distance)[0];
+  showBulletTrail(hit?hit.point:origin.clone().addScaledVector(base,w.range));
+  if(hit){
+    let target=hit.object;while(target&&!targets.includes(target))target=target.parent;
+    if(target&&!target.userData.hit){
+      target.userData.hit=true;target.userData.hitAt=performance.now();target.userData.hitDirection=Math.random()>.5?1:-1;
+      const headshot=hit.object.userData.isHead===true;const points=headshot?w.damage:Math.round(w.damage*.4);
+      createHitEffect(hit.point,headshot);playHitSound(headshot);targetsHit++;updateStats();score+=points;
+      scoreLabel.textContent='SCORE '+String(score).padStart(3,'0');
+      statusLabel.textContent=headshot?'HEADSHOT +'+points:'TARGET HIT +'+points;showHitMarker();
+      window.setTimeout(()=>{target.visible=false;},620);
+      window.setTimeout(()=>{
+        target.position.set((Math.random()>.5?1:-1)*(10+Math.random()*3),-1,-18-Math.random()*95);
+        target.rotation.set(0,0,0);for(const limb of target.userData.limbs)limb.rotation.set(0,0,0);
+        target.userData.phase=Math.random()*6;target.userData.direction=Math.random()>.5?1:-1;target.userData.hit=false;target.visible=true;
+      },2200);return;
     }
   }
-  statusLabel.textContent = 'SHOT FIRED';
+  statusLabel.textContent=w.pellets>1?'SHOTGUN BLAST':'SHOT FIRED';
 }
-
 function reload(){
   if(!started||reloadTimer>0||ammo===WEAPONS[activeWeapon].magazine)return;
   reloadTimer=WEAPONS[activeWeapon].reload;
