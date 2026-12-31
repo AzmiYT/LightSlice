@@ -20,6 +20,7 @@
         <span class="hud-title">LIGHT SLICE</span>
         <span id="stats">SHOTS 0 · HITS 0 · ACC 0%</span>
         <span id="mode-label">HIP FIRE</span>
+        <button id="end-session-button" type="button">END SESSION</button>
       </div>
       <div class="hud-bottom">
         <span id="ammo">5 / 5</span>
@@ -30,6 +31,17 @@
     <div id="scope-overlay" aria-hidden="true">
       <div class="scope-ring"></div>
       <div class="scope-crosshair"></div>
+    </div>
+    <div id="results-screen" hidden>
+      <h1>SESSION COMPLETE</h1>
+      <p>Your rooftop session summary</p>
+      <div class="results-grid">
+        <div><span>SCORE</span><strong id="final-score">0</strong></div>
+        <div><span>ACCURACY</span><strong id="final-accuracy">0%</strong></div>
+        <div><span>TARGETS HIT</span><strong id="final-hits">0</strong></div>
+        <div><span>SHOTS FIRED</span><strong id="final-shots">0</strong></div>
+      </div>
+      <button id="replay-button" type="button">PLAY AGAIN</button>
     </div>
     <div id="start-screen">
       <h1>LIGHT SLICE</h1>
