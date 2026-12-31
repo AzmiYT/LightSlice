@@ -27,7 +27,7 @@ const SAVE_KEY = 'lightslice-profile-v1';
 let profile = { credits: 0, xp: 0, level: 1, bestScore: 0, contractsCompleted: 0 };
 try { const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (saved && typeof saved === 'object') profile = { ...profile, ...saved }; } catch (error) { /* Local persistence is optional. */ }
 let contract = { goal: 3, progress: 0, reward: 250, remaining: 90, duration: 90 };
-let combo = 0, comboTimer = 0, sessionCredits = 0, sessionContracts = 0;
+let combo = 0, comboTimer = 0, sessionCredits = 0, sessionContracts = 0, systemsHudClock = 0;
 let scoped = false;
 const WEAPONS = { sniper:{name:'M700 SNIPER',magazine:15,reload:2.15,delay:650,damage:250,pellets:1,spread:.0002,zoom:18,recoil:.16,range:260,automatic:false}, rifle:{name:'AR-15',magazine:30,reload:1.75,delay:115,damage:85,pellets:1,spread:.0045,zoom:34,recoil:.075,range:190,automatic:true}, pistol:{name:'9MM PISTOL',magazine:17,reload:1.35,delay:240,damage:100,pellets:1,spread:.006,zoom:48,recoil:.09,range:115,automatic:false}, shotgun:{name:'PUMP SHOTGUN',magazine:8,reload:2.4,delay:850,damage:70,pellets:8,spread:.035,zoom:52,recoil:.22,range:75,automatic:false} };
 const weaponOrder=['sniper','rifle','pistol','shotgun'];
@@ -102,7 +102,7 @@ function createCity(mapId = 'rainy-city') {
   updateCameraRotation();
   scene.add(camera);
 
-  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer = new THREE.WebGLRenderer({ antialias: qualityLevel === 'high', powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, qualitySettings.pixelRatio));
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = qualityLevel === 'high';
@@ -115,7 +115,7 @@ function createCity(mapId = 'rainy-city') {
   scene.add(new THREE.HemisphereLight(mapId === 'industrial-zone' ? 0xd8bda2 : 0xc7d9df, 0x3d4a50, 1.45));
   const sun = new THREE.DirectionalLight(mapId === 'coastal-district' ? 0xffe2bb : 0xd2d9d5, 1.9);
   sun.position.set(-35, 60, 25);
-  sun.castShadow = true;
+  sun.castShadow = qualityLevel === 'high';
   sun.shadow.mapSize.set(512, 512);
   scene.add(sun);
 
@@ -1264,6 +1264,7 @@ function registerContractHit() {
 }
 function updateGameSystems(delta) {
   if (pausedAt) return;
+  systemsHudClock += delta;
   if (comboTimer > 0) {
     comboTimer -= delta;
     if (comboTimer <= 0) { combo = 0; updateSystemsHud(); }
@@ -1275,7 +1276,7 @@ function updateGameSystems(delta) {
       resetContract();
     }
   }
-  updateSystemsHud();
+  if (systemsHudClock >= .2) { systemsHudClock = 0; updateSystemsHud(); }
 }
 
 function updateWeaponHud(){ const w=WEAPONS[activeWeapon]; ammoLabel.textContent=ammo+' / '+w.magazine; modeLabel.textContent=scoped?('SCOPED · '+scopeZoom+'° · '+w.name):w.name;
