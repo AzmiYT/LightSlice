@@ -96,3 +96,10 @@ Playable browser prototype. The environments, NPC models, sound design and gamep
 - Personal best score and accuracy records are tracked separately for each mode, difficulty and location.
 - Session results identify new personal bests and show mode hits and headshots.
 - Profile progression and records are stored locally in the browser.
+
+
+## Field Build 02 revamp
+
+The current visual pass refreshes the main menu, loading screen, HUD, contract panel and results screen with a darker urban-operations art direction. The city layout has also been opened up around the central avenue: the central road is wider, buildings no longer occupy the two plots immediately beside the main shooting corridor, and starting camera angles have been adjusted to favor a clearer street view.
+
+This remains an evolving browser prototype. The revamp has been committed to the default branch, but a live browser playtest is still required to validate camera sightlines, map readability, performance and weapon feel across all four shooting positions.
