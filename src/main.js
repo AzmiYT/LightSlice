@@ -659,7 +659,7 @@ function createTarget(x, z, direction, speed) {
 }
 
 function createTargets() {
-  for (let i = 0; i < 13; i++) {
+  for (let i = 0; i < 18; i++) {
     const side = Math.random() > .5 ? 1 : -1;
     const x = side * (10 + Math.random() * 3);
     const z = -18 - Math.random() * 95;
