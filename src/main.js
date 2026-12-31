@@ -228,13 +228,13 @@ function animate() {
 }
 
 startButton.addEventListener('click', () => {
-  if (started) return;
-  started = true;
-  loading.style.display = 'none';
-  startScreen.style.display = 'none';
-  hud.style.display = 'block';
-  crosshair.style.display = 'block';
-  statusLabel.textContent = 'ROOFTOP READY';
+  if (!started) {
+    started = true;
+    loading.style.display = 'none';
+    hud.style.display = 'block';
+    crosshair.style.display = 'block';
+    statusLabel.textContent = 'ROOFTOP READY';
+  }
   renderer.domElement.requestPointerLock?.();
 });
 
