@@ -671,6 +671,13 @@ function createTargets() {
 
 
 function createRifle() {
+  if(rifle){
+    camera.remove(rifle);
+    rifle.traverse(object=>{
+      if(object.geometry)object.geometry.dispose();
+      if(object.material){const mats=Array.isArray(object.material)?object.material:[object.material];for(const mat of mats)mat.dispose();}
+    });
+  }
   rifle = new THREE.Group();
   const dark = new THREE.MeshStandardMaterial({ color: 0x20282b, metalness: .65, roughness: .35 });
   const black = new THREE.MeshStandardMaterial({ color: 0x101416, roughness: .55 });
@@ -1294,6 +1301,7 @@ startButton.addEventListener('click', () => {
 
 document.addEventListener('pointerlockchange', () => {
   if (!started) return;
+  if(document.pointerLockElement!==renderer.domElement)isFiring=false;
   if (document.pointerLockElement !== renderer.domElement) {
     if (!pausedAt && !resultsScreen.hidden) return;
     if (!pausedAt) pausedAt = performance.now();
@@ -1342,7 +1350,7 @@ window.addEventListener('keydown',event=>{
   if(event.code==='KeyQ')switchWeapon(weaponOrder[(weaponOrder.indexOf(activeWeapon)+1)%weaponOrder.length]);
 });
 window.addEventListener('keyup', event => keys.delete(event.code));
-window.addEventListener('blur', () => keys.clear());
+window.addEventListener('blur', () => { keys.clear(); isFiring=false; });
 window.addEventListener('resize', () => {
   if (!camera || !renderer) return;
   camera.aspect = innerWidth / innerHeight;
