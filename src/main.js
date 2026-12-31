@@ -489,7 +489,10 @@ function createTraffic() {
 function createTarget(x, z, direction, speed) {
   const group = new THREE.Group();
   const bodyMaterial = createMaterial(palette[Math.floor(Math.random() * palette.length)]);
-  const skinMaterial = createMaterial(0xc99470);
+  const skinTones = [0x8f5d43, 0xb87955, 0xc99470, 0xe0ad86, 0x704632];
+  const hairColors = [0x211d1b, 0x3b2922, 0x66503a, 0x17191c];
+  const skinMaterial = createMaterial(skinTones[Math.floor(Math.random() * skinTones.length)]);
+  const hairMaterial = createMaterial(hairColors[Math.floor(Math.random() * hairColors.length)]);
   const body = new THREE.Mesh(new THREE.CylinderGeometry(.32, .38, 1.05, 8), bodyMaterial);
   body.position.y = .85;
   const head = new THREE.Mesh(new THREE.SphereGeometry(.25, 14, 12), skinMaterial);
@@ -499,7 +502,6 @@ function createTarget(x, z, direction, speed) {
   neck.position.y = 1.34;
 
   // Hair and simple facial details make the silhouettes read more clearly at range.
-  const hairMaterial = createMaterial(0x302b28);
   const hair = new THREE.Mesh(new THREE.SphereGeometry(.255, 12, 8), hairMaterial);
   hair.position.set(0, 1.69, -.025);
   hair.scale.set(1, .58, 1);
@@ -514,7 +516,8 @@ function createTarget(x, z, direction, speed) {
     eyes.push(eye, pupil);
   }
 
-  const darkClothes = createMaterial(0x303943);
+  const trouserColors = [0x303943, 0x4a4540, 0x343b37, 0x514b5c, 0x3b4650];
+  const darkClothes = createMaterial(trouserColors[Math.floor(Math.random() * trouserColors.length)]);
   const shoeMaterial = createMaterial(0x242629);
   const leftLeg = new THREE.Group();
   const rightLeg = new THREE.Group();
@@ -711,6 +714,30 @@ function playThunderSound() {
     source.stop(now + duration);
   } catch (error) {
     // Thunder is atmospheric only; ignore audio failures.
+  }
+}
+
+function playReloadSound() {
+  if (!audioContext || audioContext.state !== 'running') return;
+  try {
+    const now = audioContext.currentTime;
+    const makeClick = (time, frequency, volume, duration = .055) => {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = 'square';
+      oscillator.frequency.setValueAtTime(frequency, time);
+      gain.gain.setValueAtTime(.0001, time);
+      gain.gain.exponentialRampToValueAtTime(volume, time + .004);
+      gain.gain.exponentialRampToValueAtTime(.0001, time + duration);
+      oscillator.connect(gain).connect(audioContext.destination);
+      oscillator.start(time);
+      oscillator.stop(time + duration + .01);
+    };
+    makeClick(now, 620, .045);
+    makeClick(now + .18, 390, .035);
+    makeClick(now + .92, 760, .05, .08);
+  } catch (error) {
+    // Mechanical reload audio is optional.
   }
 }
 
@@ -1003,6 +1030,7 @@ function reload() {
   if (!started || reloadTimer > 0 || ammo === 5) return;
   reloadTimer = 1.35;
   statusLabel.textContent = 'RELOADING...';
+  playReloadSound();
 }
 
 function endSession() {
