@@ -6,6 +6,8 @@ const startScreen = document.querySelector('#start-screen');
 const startButton = document.querySelector('#start-button');
 const difficultySelect = document.querySelector('#difficulty-select');
 const mapSelect = document.querySelector('#map-select');
+const positionSelect = document.querySelector('#position-select');
+let selectedPosition='short',positionRig=null,helicopterRotor=null;
 const graphicsSelect = document.querySelector('#graphics-select');
 const modeSelect = document.querySelector('#mode-select');
 const modeDescription = document.querySelector('#mode-description');
@@ -178,6 +180,7 @@ function createCity(mapId = 'rainy-city') {
 
   createStreetDetails();
   createMapLandmarks(mapId);
+  createCityGrid(mapId);
   createWorldProps(mapId);
   createTraffic();
   createRain();
@@ -220,9 +223,26 @@ function createCity(mapId = 'rainy-city') {
 
   createTargets();
   createRifle();
+  createShootingPosition(selectedPosition);
 }
 
 
+
+function createCityGrid(mapId){
+ const asphalt=new THREE.MeshStandardMaterial({color:mapId==='coastal-district'?0x303d40:0x252d31,roughness:.82}),paint=createMaterial(0xd1c7a6);
+ for(const x of [-42,-21,0,21,42]){const road=new THREE.Mesh(new THREE.PlaneGeometry(12,190),asphalt);road.rotation.x=-Math.PI/2;road.position.set(x,-.965,-72);scene.add(road);}
+ for(const z of [-22,-58,-94,-130]){const road=new THREE.Mesh(new THREE.PlaneGeometry(112,12),asphalt);road.rotation.x=-Math.PI/2;road.position.set(0,-.958,z);scene.add(road);for(let x=-52;x<53;x+=5){const dash=new THREE.Mesh(new THREE.PlaneGeometry(3,.18),paint);dash.rotation.x=-Math.PI/2;dash.position.set(x,-.936,z);scene.add(dash);}}
+ const palettes={'rainy-city':[0x53646a,0x6c7779,0x8a9290],'industrial-zone':[0x53595a,0x665b4c,0x777268],'coastal-district':[0x9b9b85,0x718a89,0x8d7660]},colors=palettes[mapId]||palettes['rainy-city'];
+ for(let bx=-1;bx<=1;bx++)for(let bz=0;bz<4;bz++)for(const side of [-1,1]){const x=bx*31+side*8,z=-40-bz*36,w=12+(bz%2)*3,h=15+(bz%3)*8,d=17;const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),createMaterial(colors[(bz+bx+4)%3]));b.position.set(x,h/2-1,z);scene.add(b);const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.2,.35,d+.2),createMaterial(0x3b4548));roof.position.set(x,h-.8,z);scene.add(roof);}
+}
+function createShootingPosition(kind){
+ if(positionRig){scene.remove(positionRig);positionRig.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.dispose());}});positionRig=null;}helicopterRotor=null;
+ if(kind==='high'){positionRig=new THREE.Group();const tower=new THREE.Mesh(new THREE.BoxGeometry(20,28,20),createMaterial(0x59666b));tower.position.set(0,13,-2);positionRig.add(tower);const deck=new THREE.Mesh(new THREE.BoxGeometry(25,.8,25),createMaterial(0x879394));deck.position.set(0,27,-2);positionRig.add(deck);camera.position.set(0,29,9);pitch=-.45;}
+ else if(kind==='helicopter'){positionRig=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.15,4.2),createMaterial(0x263b3b));positionRig.add(body);const nose=new THREE.Mesh(new THREE.SphereGeometry(1,12,10),createMaterial(0x344f50));nose.scale.set(.95,.65,.85);nose.position.z=-1.8;positionRig.add(nose);const tail=new THREE.Mesh(new THREE.BoxGeometry(.22,.22,4.3),createMaterial(0x4b5558));tail.position.set(0,.25,3.4);positionRig.add(tail);const rotor=new THREE.Group();for(let i=0;i<2;i++){const blade=new THREE.Mesh(new THREE.BoxGeometry(.18,.05,7.5),createMaterial(0x151b1d));blade.rotation.y=i*Math.PI/2;rotor.add(blade);}rotor.position.y=.85;positionRig.add(rotor);helicopterRotor=rotor;positionRig.position.set(0,19,8);camera.position.set(0,19,7.4);pitch=-.12;}
+ else if(kind==='car'){positionRig=new THREE.Group();const shell=new THREE.Mesh(new THREE.BoxGeometry(2.5,1.05,4.8),createMaterial(0x344c59));shell.position.y=.75;positionRig.add(shell);const cabin=new THREE.Mesh(new THREE.BoxGeometry(2.05,.85,2.1),createMaterial(0x18292e));cabin.position.set(0,1.55,.25);positionRig.add(cabin);positionRig.position.set(0,-1,-3);camera.position.set(0,2.15,1.2);pitch=-.12;}
+ else{camera.position.set(0,4,14);pitch=-.12;}
+ if(positionRig)scene.add(positionRig);camera.rotation.order='YXZ';updateCameraRotation();
+}
 function createMapLandmarks(mapId) {
   const addBox = (x, y, z, w, h, d, color, materialOptions = {}) => {
     const material = new THREE.MeshStandardMaterial({ color, roughness: .72, ...materialOptions });
@@ -796,8 +816,8 @@ function createTarget(x, z, direction, speed) {
 function createTargets() {
   for (let i = 0; i < qualitySettings.targets; i++) {
     const side = Math.random() > .5 ? 1 : -1;
-    const x = side * (10 + Math.random() * 3);
-    const z = -18 - Math.random() * 95;
+    const x = (Math.random()-.5)*78;
+    const z = -16 - Math.random()*132;
     createTarget(x, z, side * (Math.random() > .5 ? 1 : -1), .7 + Math.random() * .65);
   }
 }
@@ -1466,6 +1486,7 @@ function animate() {
   }
 
   if (started) {
+    if(selectedPosition==='helicopter'&&positionRig){const f=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw)),r=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw)),v=18*delta;if(keys.has('KeyW'))positionRig.position.addScaledVector(f,v);if(keys.has('KeyS'))positionRig.position.addScaledVector(f,-v);if(keys.has('KeyA'))positionRig.position.addScaledVector(r,-v);if(keys.has('KeyD'))positionRig.position.addScaledVector(r,v);if(keys.has('Space'))positionRig.position.y+=v;if(keys.has('ControlLeft')||keys.has('ControlRight'))positionRig.position.y-=v;positionRig.position.y=THREE.MathUtils.clamp(positionRig.position.y,7,65);positionRig.position.x=THREE.MathUtils.clamp(positionRig.position.x,-85,85);positionRig.position.z=THREE.MathUtils.clamp(positionRig.position.z,-155,35);camera.position.copy(positionRig.position).add(new THREE.Vector3(0,.15,-.55));if(helicopterRotor)helicopterRotor.rotation.y+=delta*22;}
     updateSessionTimer();
     updateGameSystems(delta);
     if(!started){renderer?.render(scene,camera);return;}
@@ -1533,8 +1554,8 @@ function animate() {
         continue;
       }
       target.position.x += target.userData.direction * target.userData.speed * delta;
-      target.position.x = THREE.MathUtils.clamp(target.position.x, -13.5, 13.5);
-      if (Math.abs(target.position.x) >= 13.4) target.userData.direction *= -1;
+      target.position.x = THREE.MathUtils.clamp(target.position.x, -48, 48);
+      if (Math.abs(target.position.x) >= 47.5) target.userData.direction *= -1;
       target.rotation.y = target.userData.direction > 0 ? Math.PI / 2 : -Math.PI / 2;
       target.position.y = -1 + Math.sin(clock.elapsedTime * 5 + target.userData.phase) * .035;
       const stride = Math.sin(clock.elapsedTime * target.userData.speed * 7 + target.userData.phase) * .48;
@@ -1554,6 +1575,7 @@ replayButton.addEventListener('click', () => window.location.reload());
 if(modeSelect)modeSelect.addEventListener('change',()=>{refreshModeDescription();refreshMenuProfile();});
 if(difficultySelect)difficultySelect.addEventListener('change',refreshMenuProfile);
 if(mapSelect)mapSelect.addEventListener('change',refreshMenuProfile);
+if(positionSelect)positionSelect.addEventListener('change',()=>{selectedPosition=positionSelect.value;createShootingPosition(selectedPosition);});
 refreshModeDescription();refreshMenuProfile();
 
 startButton.addEventListener('click', () => {
@@ -1653,6 +1675,7 @@ window.addEventListener('resize', () => {
 try {
   qualityLevel = graphicsSelect ? graphicsSelect.value : 'medium';
   qualitySettings = QUALITY_PRESETS[qualityLevel] || QUALITY_PRESETS.medium;
+  selectedPosition=positionSelect?positionSelect.value:'short';
   createCity(mapSelect ? mapSelect.value : 'rainy-city');
   if (graphicsSelect) graphicsSelect.addEventListener('change', () => {
     qualityLevel = graphicsSelect.value;
