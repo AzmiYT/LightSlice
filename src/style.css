@@ -133,3 +133,7 @@ p { color: #aab8bc; }
 }
 
 #menu-record{margin:0 0 12px;color:#8ea7a0;font-size:.58rem;letter-spacing:.12em;font-variant-numeric:tabular-nums}
+
+#start-screen.is-paused .menu-kicker,#start-screen.is-paused #menu-profile,#start-screen.is-paused #menu-record,#start-screen.is-paused .difficulty-picker,#start-screen.is-paused #mode-description,#start-screen.is-paused #daily-card,#start-screen.is-paused .controls{display:none}
+#start-screen.is-paused h1{margin:0 0 10px}
+#start-screen.is-paused #start-button{margin-top:12px}
