@@ -1225,10 +1225,12 @@ function updateSessionTimer() {
 }
 
 
-function getRecordKey(){return [selectedMode,selectedDifficulty,mapSelect?mapSelect.value:'rainy-city'].join('|');}
+function getRecordKey(){return [(modeSelect?modeSelect.value:selectedMode),(difficultySelect?difficultySelect.value:selectedDifficulty),(mapSelect?mapSelect.value:'rainy-city')].join('|');}
 function refreshMenuProfile(){
   if(menuProfile)menuProfile.textContent='LVL '+profile.level+'  ·  ₦'+profile.credits.toLocaleString()+'  ·  BEST '+profile.bestScore.toLocaleString();
   if(dailyCard){const done=profile.dailyClaimed===dailyKey;dailyCard.classList.toggle('is-complete',done);dailyCard.querySelector('[data-daily-status]').textContent=done?'COMPLETED TODAY':'12 TARGET HITS · 120 SECONDS';}
+  const recordNode=document.querySelector('#menu-record');const record=profile.records[getRecordKey()]||{score:0,accuracy:0};
+  if(recordNode)recordNode.textContent='THIS SETUP BEST  '+record.score.toLocaleString()+' PTS  ·  '+record.accuracy+'% ACCURACY';
 }
 function refreshModeDescription(){
   if(!modeSelect||!modeDescription)return;
@@ -1541,7 +1543,9 @@ function animate() {
 
 endSessionButton.addEventListener('click', endSession);
 replayButton.addEventListener('click', () => window.location.reload());
-if(modeSelect)modeSelect.addEventListener('change',refreshModeDescription);
+if(modeSelect)modeSelect.addEventListener('change',()=>{refreshModeDescription();refreshMenuProfile();});
+if(difficultySelect)difficultySelect.addEventListener('change',refreshMenuProfile);
+if(mapSelect)mapSelect.addEventListener('change',refreshMenuProfile);
 refreshModeDescription();refreshMenuProfile();
 
 startButton.addEventListener('click', () => {
@@ -1570,6 +1574,7 @@ startButton.addEventListener('click', () => {
     hud.style.display = 'block';
     crosshair.style.display = 'block';
     statusLabel.textContent = 'ROOFTOP READY';
+    updateModeHud();
   }
   renderer.domElement.requestPointerLock?.();
 });
