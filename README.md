@@ -1,6 +1,6 @@
 # Light Slice
 
-A browser-based first-person rooftop sniper sandbox with multiple locations, moving pedestrian targets, traffic and atmospheric weather.
+A browser-based first-person shooting sandbox with multiple locations, moving pedestrian targets, traffic and atmospheric weather.
 
 ## Locations
 
