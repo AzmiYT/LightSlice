@@ -78,3 +78,8 @@ p { color: #aab8bc; }
 
 #weapon-label { color:#a7d4c4; font-size:.72rem; letter-spacing:.12em; font-weight:800; text-shadow:0 2px 8px #000; }
 @media(max-width:640px){#weapon-label{font-size:.62rem;}}
+
+/* Scope reticle is centred on the same camera ray used by the firing system. */
+.scope-crosshair { position:absolute; inset:0; }
+.scope-crosshair::before { height:min(70vh,70vw); }
+.scope-crosshair::after { width:min(70vh,70vw); }
