@@ -23,6 +23,11 @@ let started = false;
 const QUALITY_PRESETS = { low: { pixelRatio: .8, rain: 90, buildings: 12, puddles: 8, spray: 8, targets: 10 }, medium: { pixelRatio: 1.15, rain: 220, buildings: 20, puddles: 16, spray: 16, targets: 14 }, high: { pixelRatio: 1.5, rain: 420, buildings: 28, puddles: 24, spray: 24, targets: 18 } };
 let qualityLevel = 'medium';
 let qualitySettings = QUALITY_PRESETS.medium;
+const SAVE_KEY = 'lightslice-profile-v1';
+let profile = { credits: 0, xp: 0, level: 1, bestScore: 0, contractsCompleted: 0 };
+try { const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (saved && typeof saved === 'object') profile = { ...profile, ...saved }; } catch (error) { /* Local persistence is optional. */ }
+let contract = { goal: 3, progress: 0, reward: 250, remaining: 90, duration: 90 };
+let combo = 0, comboTimer = 0, sessionCredits = 0, sessionContracts = 0;
 let scoped = false;
 const WEAPONS = { sniper:{name:'M700 SNIPER',magazine:15,reload:2.15,delay:650,damage:250,pellets:1,spread:.0002,zoom:18,recoil:.16,range:260,automatic:false}, rifle:{name:'AR-15',magazine:30,reload:1.75,delay:115,damage:85,pellets:1,spread:.0045,zoom:34,recoil:.075,range:190,automatic:true}, pistol:{name:'9MM PISTOL',magazine:17,reload:1.35,delay:240,damage:100,pellets:1,spread:.006,zoom:48,recoil:.09,range:115,automatic:false}, shotgun:{name:'PUMP SHOTGUN',magazine:8,reload:2.4,delay:850,damage:70,pellets:8,spread:.035,zoom:52,recoil:.22,range:75,automatic:false} };
 const weaponOrder=['sniper','rifle','pistol','shotgun'];
@@ -1210,6 +1215,70 @@ function updateSessionTimer() {
   return formatted;
 }
 
+
+function saveProfile() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(profile)); } catch (error) {}
+}
+function xpForNextLevel() { return profile.level * 250; }
+function updateSystemsHud() {
+  const panel = document.querySelector('#systems-panel');
+  if (!panel) return;
+  const set = (selector, value) => { const node = panel.querySelector(selector); if (node) node.textContent = value; };
+  set('[data-contract-progress]', contract.progress + ' / ' + contract.goal);
+  set('[data-contract-time]', Math.ceil(contract.remaining) + 's');
+  set('[data-wallet]', '₦' + profile.credits.toLocaleString());
+  set('[data-rank]', 'LVL ' + profile.level + ' · ' + profile.xp + ' / ' + xpForNextLevel() + ' XP');
+  set('[data-combo]', combo > 1 ? '×' + combo + ' STREAK' : 'NO STREAK');
+}
+function addProgress(xp, credits) {
+  profile.xp += xp;
+  profile.credits += credits;
+  sessionCredits += credits;
+  while (profile.xp >= xpForNextLevel()) {
+    profile.xp -= xpForNextLevel();
+    profile.level++;
+    statusLabel.textContent = 'RANK UP · LEVEL ' + profile.level;
+  }
+  saveProfile();
+  updateSystemsHud();
+}
+function resetContract() {
+  contract.goal = Math.min(8, 3 + Math.floor(profile.contractsCompleted / 2));
+  contract.progress = 0;
+  contract.duration = Math.max(55, 90 - profile.contractsCompleted * 2);
+  contract.remaining = contract.duration;
+  contract.reward = 250 + profile.contractsCompleted * 50;
+  updateSystemsHud();
+}
+function registerContractHit() {
+  combo++;
+  comboTimer = 5;
+  contract.progress++;
+  addProgress(35 + combo * 5, 40 + Math.min(5, combo) * 15);
+  if (contract.progress >= contract.goal) {
+    profile.contractsCompleted++;
+    sessionContracts++;
+    addProgress(100, contract.reward);
+    statusLabel.textContent = 'CONTRACT COMPLETE · +₦' + contract.reward;
+    resetContract();
+  } else updateSystemsHud();
+}
+function updateGameSystems(delta) {
+  if (pausedAt) return;
+  if (comboTimer > 0) {
+    comboTimer -= delta;
+    if (comboTimer <= 0) { combo = 0; updateSystemsHud(); }
+  }
+  if (contract.remaining > 0) {
+    contract.remaining -= delta;
+    if (contract.remaining <= 0) {
+      statusLabel.textContent = 'CONTRACT EXPIRED · NEW CONTRACT';
+      resetContract();
+    }
+  }
+  updateSystemsHud();
+}
+
 function updateWeaponHud(){ const w=WEAPONS[activeWeapon]; ammoLabel.textContent=ammo+' / '+w.magazine; modeLabel.textContent=scoped?('SCOPED · '+scopeZoom+'° · '+w.name):w.name;
   const label=document.querySelector('#weapon-label'); if(label)label.textContent=w.name+' · '+AMMO_TYPES[activeAmmo].label; }
 function switchWeapon(id){ if(!WEAPONS[id]||id===activeWeapon||reloadTimer>0)return; weaponAmmo[activeWeapon]=ammo; activeWeapon=id; ammo=weaponAmmo[id]; scopeZoom=WEAPONS[id].zoom; setScope(false); createRifle(); statusLabel.textContent='EQUIPPED '+WEAPONS[id].name; updateWeaponHud(); }
@@ -1322,11 +1391,15 @@ function reload(){
 function endSession() {
   if (!started) return;
   const accuracy = shotsFired ? Math.round((targetsHit / shotsFired) * 100) : 0;
+  profile.bestScore = Math.max(profile.bestScore, score);
+  saveProfile();
   finalScore.textContent = String(score);
   finalAccuracy.textContent = `${accuracy}%`;
   finalHits.textContent = String(targetsHit);
   finalShots.textContent = String(shotsFired);
   finalTime.textContent = updateSessionTimer() || '00:00';
+  const systemSummary = document.querySelector('#final-systems');
+  if (systemSummary) systemSummary.textContent = '₦' + sessionCredits.toLocaleString() + ' earned · ' + sessionContracts + ' contracts completed · best ' + profile.bestScore + ' pts';
   resultsScreen.hidden = false;
   hud.style.display = 'none';
   scopeOverlay.style.display = 'none';
@@ -1349,6 +1422,7 @@ function animate() {
 
   if (started) {
     updateSessionTimer();
+    updateGameSystems(delta);
     if(isFiring&&WEAPONS[activeWeapon].automatic&&performance.now()-lastShotAt>=WEAPONS[activeWeapon].delay)fire();
     if (rifle) {
       recoil=Math.max(0,recoil-delta*1.4);
@@ -1444,6 +1518,7 @@ startButton.addEventListener('click', () => {
     for(const id of weaponOrder)weaponAmmo[id]=WEAPONS[id].magazine;
     ammo=WEAPONS[activeWeapon].magazine;updateWeaponHud();
     sessionStartedAt=performance.now();
+    sessionCredits=0; sessionContracts=0; combo=0; comboTimer=0; resetContract();
     pausedAt = 0;
     pausedDuration = 0;
     loading.style.display = 'none';
