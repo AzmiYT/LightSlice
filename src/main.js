@@ -7,6 +7,10 @@ const startButton = document.querySelector('#start-button');
 const difficultySelect = document.querySelector('#difficulty-select');
 const mapSelect = document.querySelector('#map-select');
 const graphicsSelect = document.querySelector('#graphics-select');
+const modeSelect = document.querySelector('#mode-select');
+const modeDescription = document.querySelector('#mode-description');
+const menuProfile = document.querySelector('#menu-profile');
+const dailyCard = document.querySelector('#daily-card');
 const hud = document.querySelector('#hud');
 const crosshair = document.querySelector('#crosshair');
 const scopeOverlay = document.querySelector('#scope-overlay');
@@ -24,10 +28,13 @@ const QUALITY_PRESETS = { low: { pixelRatio: .8, rain: 90, buildings: 12, puddle
 let qualityLevel = 'medium';
 let qualitySettings = QUALITY_PRESETS.medium;
 const SAVE_KEY = 'lightslice-profile-v1';
-let profile = { credits: 0, xp: 0, level: 1, bestScore: 0, contractsCompleted: 0 };
+let profile = { credits: 0, xp: 0, level: 1, bestScore: 0, contractsCompleted: 0, records: {}, dailyClaimed: '' };
 try { const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (saved && typeof saved === 'object') profile = { ...profile, ...saved }; } catch (error) { /* Local persistence is optional. */ }
 let contract = { goal: 3, progress: 0, reward: 250, remaining: 90, duration: 90 };
 let combo = 0, comboTimer = 0, sessionCredits = 0, sessionContracts = 0, systemsHudClock = 0;
+let selectedMode = 'contracts', modeTimeRemaining = 0, modeHits = 0, modeHeadshots = 0, dailyCompleted = false;
+const MODE_CONFIG = { contracts: { label: 'CONTRACT RUN', duration: 0 }, timeattack: { label: 'TIME ATTACK', duration: 120 }, precision: { label: 'PRECISION TRIAL', duration: 90 }, daily: { label: 'DAILY OPS', duration: 120 } };
+const dailyKey = new Date().toISOString().slice(0, 10);
 let scoped = false;
 const WEAPONS = { sniper:{name:'M700 SNIPER',magazine:15,reload:2.15,delay:650,damage:250,pellets:1,spread:.0002,zoom:18,recoil:.16,range:260,automatic:false}, rifle:{name:'AR-15',magazine:30,reload:1.75,delay:115,damage:85,pellets:1,spread:.0045,zoom:34,recoil:.075,range:190,automatic:true}, pistol:{name:'9MM PISTOL',magazine:17,reload:1.35,delay:240,damage:100,pellets:1,spread:.006,zoom:48,recoil:.09,range:115,automatic:false}, shotgun:{name:'PUMP SHOTGUN',magazine:8,reload:2.4,delay:850,damage:70,pellets:8,spread:.035,zoom:52,recoil:.22,range:75,automatic:false} };
 const weaponOrder=['sniper','rifle','pistol','shotgun'];
@@ -1216,6 +1223,32 @@ function updateSessionTimer() {
 }
 
 
+function getRecordKey(){return [selectedMode,selectedDifficulty,mapSelect?mapSelect.value:'rainy-city'].join('|');}
+function refreshMenuProfile(){
+  if(menuProfile)menuProfile.textContent='LVL '+profile.level+'  ·  ₦'+profile.credits.toLocaleString()+'  ·  BEST '+profile.bestScore.toLocaleString();
+  if(dailyCard){const done=profile.dailyClaimed===dailyKey;dailyCard.classList.toggle('is-complete',done);dailyCard.querySelector('[data-daily-status]').textContent=done?'COMPLETED TODAY':'12 TARGET HITS · 120 SECONDS';}
+}
+function refreshModeDescription(){
+  if(!modeSelect||!modeDescription)return;
+  const descriptions={contracts:'Keep completing escalating contracts. Your session ends when you choose.',timeattack:'Two minutes. Earn the highest score you can before the clock runs out.',precision:'A 90-second headshot-focused run. Headshots earn a large score bonus.',daily:'A rotating daily operation: land 12 target hits in two minutes for a one-time reward.'};
+  modeDescription.textContent=descriptions[modeSelect.value]||descriptions.contracts;
+}
+function recordSession(accuracy){
+  const key=getRecordKey();const old=profile.records[key]||{score:0,accuracy:0,hits:0};
+  const isBest=score>old.score;profile.records[key]={score:Math.max(score,old.score),accuracy:Math.max(accuracy,old.accuracy),hits:Math.max(targetsHit,old.hits)};
+  profile.bestScore=Math.max(profile.bestScore,score);return isBest;
+}
+function registerModeHit(headshot){
+  modeHits++;if(headshot)modeHeadshots++;
+  if(selectedMode==='contracts'){registerContractHit();return;}
+  combo++;comboTimer=5;addProgress(20+(headshot?15:0)+Math.min(combo,5)*3,25+(headshot?25:0));
+  if(selectedMode==='daily'&&!dailyCompleted&&modeHits>=12){dailyCompleted=true;profile.dailyClaimed=dailyKey;sessionContracts++;addProgress(250,800);statusLabel.textContent='DAILY OP COMPLETE · +₦800';refreshMenuProfile();}
+  updateSystemsHud();
+}
+function updateModeHud(){
+  const label=document.querySelector('#mode-label');if(label)label.textContent=selectedMode==='contracts'?'CONTRACT RUN':MODE_CONFIG[selectedMode].label+' · '+Math.ceil(modeTimeRemaining)+'s';
+  const panel=document.querySelector('#systems-panel');if(panel){const heading=panel.querySelector('.system-heading');if(heading)heading.textContent=selectedMode==='contracts'?'CONTRACT':MODE_CONFIG[selectedMode].label;}
+}
 function saveProfile() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(profile)); } catch (error) {}
 }
@@ -1270,14 +1303,15 @@ function updateGameSystems(delta) {
     comboTimer -= delta;
     if (comboTimer <= 0) { combo = 0; updateSystemsHud(); }
   }
-  if (contract.remaining > 0) {
+  if(selectedMode!=='contracts'&&modeTimeRemaining>0){modeTimeRemaining=Math.max(0,modeTimeRemaining-delta);if(modeTimeRemaining<=0){statusLabel.textContent='TIME EXPIRED';endSession();return;}}
+  if (selectedMode==='contracts'&&contract.remaining > 0) {
     contract.remaining -= delta;
     if (contract.remaining <= 0) {
       statusLabel.textContent = 'CONTRACT EXPIRED · NEW CONTRACT';
       resetContract();
     }
   }
-  if (systemsHudClock >= .2) { systemsHudClock = 0; updateSystemsHud(); }
+  if (systemsHudClock >= .2) { systemsHudClock = 0; updateSystemsHud(); updateModeHud(); }
 }
 
 function updateWeaponHud(){ const w=WEAPONS[activeWeapon]; ammoLabel.textContent=ammo+' / '+w.magazine; modeLabel.textContent=scoped?('SCOPED · '+scopeZoom+'° · '+w.name):w.name;
@@ -1356,11 +1390,12 @@ function fire(){
     target.userData.hitAt=now;
     target.userData.hitDirection=Math.random()>.5?1:-1;
     const headshot=hit.object.userData.isHead===true;
-    const points=Math.round((headshot?w.damage:Math.round(w.damage*.4))*ammoProfile.damage);
+    let points=Math.round((headshot?w.damage:Math.round(w.damage*.4))*ammoProfile.damage);
+    if(selectedMode==='precision'&&headshot)points=Math.round(points*1.8);
     createHitEffect(hit.point,headshot);
     playHitSound(headshot);
     targetsHit++;
-    registerContractHit();
+    registerModeHit(headshot);
     score+=points;
     scored+=points;
     window.setTimeout(()=>{target.visible=false;},620);
@@ -1400,8 +1435,11 @@ function endSession() {
   finalHits.textContent = String(targetsHit);
   finalShots.textContent = String(shotsFired);
   finalTime.textContent = updateSessionTimer() || '00:00';
-  const systemSummary = document.querySelector('#final-systems');
-  if (systemSummary) systemSummary.textContent = '₦' + sessionCredits.toLocaleString() + ' earned · ' + sessionContracts + ' contracts completed · best ' + profile.bestScore + ' pts';
+  const isBest=recordSession(accuracy);saveProfile();
+  const systemSummary=document.querySelector('#final-systems');const record=profile.records[getRecordKey()];
+  if(systemSummary)systemSummary.textContent=(isBest?'NEW PERSONAL BEST · ':'')+'₦'+sessionCredits.toLocaleString()+' earned · '+sessionContracts+' objectives · '+MODE_CONFIG[selectedMode].label+' · record '+record.score.toLocaleString()+' pts';
+  const extra=document.querySelector('#final-extra');if(extra)extra.textContent=modeHits+' mode hits · '+modeHeadshots+' headshots · '+(dailyCompleted?'Daily operation cleared':'');
+  started=false;isFiring=false;refreshMenuProfile();
   resultsScreen.hidden = false;
   hud.style.display = 'none';
   scopeOverlay.style.display = 'none';
@@ -1501,11 +1539,14 @@ function animate() {
 
 endSessionButton.addEventListener('click', endSession);
 replayButton.addEventListener('click', () => window.location.reload());
+if(modeSelect)modeSelect.addEventListener('change',refreshModeDescription);
+refreshModeDescription();refreshMenuProfile();
 
 startButton.addEventListener('click', () => {
   try { ensureAudioContext(); startRainAmbience(); } catch (error) { /* Audio is optional. */ }
   if (!started) {
     selectedDifficulty = difficultySelect.value;
+    selectedMode=modeSelect?modeSelect.value:'contracts';modeTimeRemaining=MODE_CONFIG[selectedMode].duration;modeHits=0;modeHeadshots=0;dailyCompleted=profile.dailyClaimed===dailyKey;updateModeHud();
     const difficultySettings = {
       relaxed: { speed: .72, scale: 1.2 },
       standard: { speed: 1, scale: 1 },
