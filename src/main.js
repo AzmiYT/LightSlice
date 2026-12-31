@@ -977,6 +977,17 @@ function animate() {
       if (boltHandle) boltHandle.rotation.z = -Math.sin((1 - boltCycle) * Math.PI) * .95;
       rifle.visible = !scoped;
     }
+
+    // A restrained breathing drift makes scoped shots feel less perfectly static.
+    if (scoped && camera) {
+      const breath = clock.elapsedTime;
+      const swayX = Math.sin(breath * 1.15) * .00085;
+      const swayY = Math.sin(breath * .82 + .7) * .00065;
+      camera.rotation.y = yaw + swayX;
+      camera.rotation.x = pitch + swayY;
+    } else if (camera) {
+      updateCameraRotation();
+    }
     if (reloadTimer > 0) {
       reloadTimer -= delta;
       if (reloadTimer <= 0) {
