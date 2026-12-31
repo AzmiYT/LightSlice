@@ -1528,6 +1528,7 @@ function animate() {
       if(keys.has('KeyA')){if(selectedPosition==='helicopter')positionRig.position.addScaledVector(r,-v);else yaw+=delta*.8;}
       if(keys.has('KeyD')){if(selectedPosition==='helicopter')positionRig.position.addScaledVector(r,v);else yaw-=delta*.8;}
       if(selectedPosition==='helicopter'){
+        positionRig.rotation.y=yaw;
         if(keys.has('Space'))positionRig.position.y+=v;
         if(keys.has('ControlLeft')||keys.has('ControlRight'))positionRig.position.y-=v;
         positionRig.position.y=THREE.MathUtils.clamp(positionRig.position.y,7,65);
@@ -1535,11 +1536,14 @@ function animate() {
         positionRig.position.z=THREE.MathUtils.clamp(positionRig.position.z,-155,35);
         if(helicopterRotor)helicopterRotor.rotation.y+=delta*28;
         if(positionRig.userData.tailRotor)positionRig.userData.tailRotor.rotation.x+=delta*30;
-        camera.position.set(positionRig.position.x,positionRig.position.y+.15,positionRig.position.z-1.05);
+        const cockpitOffset=new THREE.Vector3(0,.15,-1.05).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
+        camera.position.copy(positionRig.position).add(cockpitOffset);
       }else{
+        positionRig.rotation.y=yaw;
         positionRig.position.x=THREE.MathUtils.clamp(positionRig.position.x,-46,46);
         positionRig.position.z=THREE.MathUtils.clamp(positionRig.position.z,-145,15);
-        camera.position.set(positionRig.position.x,positionRig.position.y+2.58,positionRig.position.z-.65);
+        const driverOffset=new THREE.Vector3(0,2.58,-.65).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
+        camera.position.copy(positionRig.position).add(driverOffset);
       }
       updateCameraRotation();
     }
