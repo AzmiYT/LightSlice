@@ -1467,6 +1467,7 @@ function animate() {
   if (started) {
     updateSessionTimer();
     updateGameSystems(delta);
+    if(!started){renderer?.render(scene,camera);return;}
     if(isFiring&&WEAPONS[activeWeapon].automatic&&performance.now()-lastShotAt>=WEAPONS[activeWeapon].delay)fire();
     if (rifle) {
       recoil=Math.max(0,recoil-delta*1.4);
@@ -1573,7 +1574,7 @@ startButton.addEventListener('click', () => {
     loading.style.display = 'none';
     hud.style.display = 'block';
     crosshair.style.display = 'block';
-    statusLabel.textContent = 'ROOFTOP READY';
+    statusLabel.textContent = selectedMode==='daily'&&dailyCompleted?'DAILY OP ALREADY CLEARED · REPLAY':'ROOFTOP READY';
     updateModeHud();
   }
   renderer.domElement.requestPointerLock?.();
@@ -1586,6 +1587,7 @@ document.addEventListener('pointerlockchange', () => {
     if (!pausedAt && !resultsScreen.hidden) return;
     if (!pausedAt) pausedAt = performance.now();
     startScreen.style.display = 'flex';
+    startScreen.classList.add('is-paused');
     startScreen.querySelector('h1').textContent = 'PAUSED';
     startButton.textContent = 'RESUME';
     hud.style.display = 'none';
@@ -1596,6 +1598,7 @@ document.addEventListener('pointerlockchange', () => {
       pausedAt = 0;
     }
     startScreen.style.display = 'none';
+    startScreen.classList.remove('is-paused');
     hud.style.display = 'block';
   }
 });
