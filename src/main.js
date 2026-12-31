@@ -11,6 +11,8 @@ const modeLabel = document.querySelector('#mode-label');
 const ammoLabel = document.querySelector('#ammo');
 const statusLabel = document.querySelector('#status');
 const statsLabel = document.querySelector('#stats');
+const endSessionButton = document.querySelector('#end-session-button');
+const resultsScreen = document.querySelector('#results-screen');
 
 let scene, camera, renderer;
 let started = false;
@@ -30,6 +32,11 @@ const targets = [];
 const vehicles = [];
 const raycaster = new THREE.Raycaster();
 const clock = new THREE.Clock();
+const finalScore = document.querySelector('#final-score');
+const finalAccuracy = document.querySelector('#final-accuracy');
+const finalHits = document.querySelector('#final-hits');
+const finalShots = document.querySelector('#final-shots');
+const replayButton = document.querySelector('#replay-button');
 const scoreLabel = document.createElement('span');
 scoreLabel.id = 'score';
 scoreLabel.textContent = 'SCORE 000';
@@ -482,6 +489,21 @@ function reload() {
   statusLabel.textContent = 'RELOADING...';
 }
 
+function endSession() {
+  if (!started) return;
+  const accuracy = shotsFired ? Math.round((targetsHit / shotsFired) * 100) : 0;
+  finalScore.textContent = String(score);
+  finalAccuracy.textContent = `${accuracy}%`;
+  finalHits.textContent = String(targetsHit);
+  finalShots.textContent = String(shotsFired);
+  resultsScreen.hidden = false;
+  hud.style.display = 'none';
+  scopeOverlay.style.display = 'none';
+  crosshair.style.display = 'none';
+  if (document.pointerLockElement) document.exitPointerLock();
+  statusLabel.textContent = 'SESSION COMPLETE';
+}
+
 function animate() {
   requestAnimationFrame(animate);
   const delta = Math.min(clock.getDelta(), .05);
@@ -534,6 +556,9 @@ function animate() {
 
   renderer?.render(scene, camera);
 }
+
+endSessionButton.addEventListener('click', endSession);
+replayButton.addEventListener('click', () => window.location.reload());
 
 startButton.addEventListener('click', () => {
   if (!started) {
