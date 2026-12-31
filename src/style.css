@@ -53,3 +53,25 @@ p { color: #aab8bc; }
 .difficulty-picker { display: flex; align-items: center; gap: 14px; margin-top: 16px; color: #a7d4c4; font-size: .7rem; font-weight: 800; letter-spacing: .16em; }
 .difficulty-picker select { min-width: 145px; border: 1px solid rgba(167,212,196,.35); border-radius: 5px; padding: 10px 12px; background: #17272e; color: #eef4f1; font: inherit; font-size: .85rem; letter-spacing: normal; cursor: pointer; }
 .difficulty-picker select:focus-visible { outline: 2px solid #a7d4c4; outline-offset: 3px; }
+
+/* Expanded location picker and cleaner front-end presentation. */
+#loading-screen, #start-screen, #results-screen {
+  background-image: radial-gradient(ellipse at 50% 35%, rgba(75,116,119,.2), transparent 55%),
+    linear-gradient(145deg, rgba(18,35,43,.96), rgba(7,13,18,.98));
+}
+#start-screen h1 { color: #e6f2ed; text-shadow: 0 8px 32px rgba(0,0,0,.45); }
+#start-screen > p:first-of-type { max-width: 520px; line-height: 1.6; }
+.difficulty-picker { width: min(320px, 90vw); justify-content: space-between; }
+.difficulty-picker select { flex: 1; min-width: 0; }
+#start-screen button, #replay-button {
+  transition: transform .16s ease, background .16s ease, box-shadow .16s ease;
+  box-shadow: 0 8px 28px rgba(0,0,0,.2);
+}
+#start-screen button:hover, #replay-button:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(0,0,0,.3); }
+#start-screen button:focus-visible, #replay-button:focus-visible, #end-session-button:focus-visible {
+  outline: 2px solid #d5f0e4; outline-offset: 4px;
+}
+@media (max-width: 640px) {
+  .difficulty-picker { width: min(340px, 94vw); }
+  .controls { font-size: .72rem; }
+}
