@@ -136,6 +136,10 @@ function createCity(mapId = 'rainy-city') {
   scene.add(lightningLight);
   nextLightningAt = performance.now() + 6500 + Math.random() * 9000;
 
+  // Give the short-building rooftop a visible structure beneath it so the player is not standing on a floating platform.
+  const shortBuilding = new THREE.Mesh(new THREE.BoxGeometry(24, 28, 22), createMaterial(0x59666a));
+  shortBuilding.position.set(0, -14.5, 12);
+  scene.add(shortBuilding);
   const roof = new THREE.Mesh(new THREE.BoxGeometry(24, 1, 22), createMaterial(0x59666a));
   roof.position.set(0, 0, 12);
   roof.receiveShadow = true;
@@ -260,7 +264,7 @@ function createShootingPosition(kind) {
     positionRig = null;
   }
   helicopterRotor = null;
-  camera.position.set(0,4.2,26);pitch=-.16;yaw=0;
+  camera.position.set(0,2.1,12);pitch=-.12;yaw=0;
   if(kind==='high'){
     positionRig=new THREE.Group();
     const tower=new THREE.Mesh(new THREE.BoxGeometry(22,30,22),createMaterial(0x59666b));tower.position.set(0,14,-34);positionRig.add(tower);
