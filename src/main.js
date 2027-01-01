@@ -901,6 +901,9 @@ function createTarget(x, z, direction, speed) {
   group.position.set(x, -1, z);
   group.userData = {
     direction, speed, originX: x, hit: false, phase: Math.random() * 6,
+    pauseTimer: Math.random() * 1.4,
+    lookPhase: Math.random() * Math.PI * 2,
+    head,
     limbs: [leftLeg, rightLeg, leftArm, rightArm]
   };
   scene.add(group);
@@ -1614,7 +1617,12 @@ function animate() {
     if (rifle) {
       recoil=Math.max(0,recoil-delta*1.4);
       weaponSway=THREE.MathUtils.lerp(weaponSway,scoped ? .0015 : .004,delta*2);
-      rifle.position.z=-.62+recoil+Math.sin(clock.elapsedTime*1.6)*weaponSway;
+      const idleSway = Math.sin(clock.elapsedTime * 1.6) * weaponSway;
+      rifle.position.x = .43 + Math.sin(clock.elapsedTime * 1.15) * weaponSway * .55;
+      rifle.position.y = -.36 + Math.sin(clock.elapsedTime * 1.9 + .8) * weaponSway * .7;
+      rifle.position.z = -.62 + recoil + idleSway;
+      rifle.rotation.x = -.025 + recoil * .32;
+      rifle.rotation.y = Math.sin(clock.elapsedTime * 1.15) * weaponSway * .7;
       boltCycle = Math.max(0, boltCycle - delta * 5.5);
       if (boltHandle) {
         // Cycle the visible side mechanism on every weapon: AR charging handle
@@ -1673,17 +1681,26 @@ function animate() {
         hitRightArm.rotation.x = -.9 * reaction;
         continue;
       }
-      target.position.x += target.userData.direction * target.userData.speed * delta;
-      target.position.x = THREE.MathUtils.clamp(target.position.x, -7.5, 7.5);
-      if (Math.abs(target.position.x) >= 7.45) target.userData.direction *= -1;
-      target.rotation.y = target.userData.direction > 0 ? Math.PI / 2 : -Math.PI / 2;
-      target.position.y = -1 + Math.sin(clock.elapsedTime * 5 + target.userData.phase) * .035;
-      const stride = Math.sin(clock.elapsedTime * target.userData.speed * 7 + target.userData.phase) * .48;
-      const [leftLeg, rightLeg, leftArm, rightArm] = target.userData.limbs;
-      leftLeg.rotation.x = stride;
-      rightLeg.rotation.x = -stride;
-      leftArm.rotation.x = -stride * .65;
-      rightArm.rotation.x = stride * .65;
+      const data = target.userData;
+      data.pauseTimer = Math.max(0, data.pauseTimer - delta);
+      const walking = data.pauseTimer <= 0;
+      if (walking) {
+        target.position.x += data.direction * data.speed * delta;
+        target.position.x = THREE.MathUtils.clamp(target.position.x, -7.5, 7.5);
+        if (Math.abs(target.position.x) >= 7.45) {
+          data.direction *= -1;
+          data.pauseTimer = .25 + Math.random() * .9;
+        }
+      }
+      target.rotation.y = data.direction > 0 ? Math.PI / 2 : -Math.PI / 2;
+      target.position.y = -1 + (walking ? Math.sin(clock.elapsedTime * 5 + data.phase) * .025 : 0);
+      const stride = walking ? Math.sin(clock.elapsedTime * data.speed * 7 + data.phase) * .48 : 0;
+      const [leftLeg, rightLeg, leftArm, rightArm] = data.limbs;
+      leftLeg.rotation.x = THREE.MathUtils.lerp(leftLeg.rotation.x, stride, delta * 9);
+      rightLeg.rotation.x = THREE.MathUtils.lerp(rightLeg.rotation.x, -stride, delta * 9);
+      leftArm.rotation.x = THREE.MathUtils.lerp(leftArm.rotation.x, -stride * .65, delta * 8);
+      rightArm.rotation.x = THREE.MathUtils.lerp(rightArm.rotation.x, stride * .65, delta * 8);
+      if (data.head) data.head.rotation.y = Math.sin(clock.elapsedTime * .8 + data.lookPhase) * (walking ? .08 : .28);
     }
   }
 
