@@ -1000,10 +1000,11 @@ function createRifle() {
     rifle.add(ring);
   }
 
-  const grip = new THREE.Mesh(new THREE.BoxGeometry(.11, .25, .14), createMaterial(0x353a38));
-  grip.position.set(0, -.2, -.22);
-  grip.rotation.x = -.18;
-  rifle.add(grip);
+  const grip = new THREE.Mesh(new THREE.BoxGeometry(.11,.25,.14),createMaterial(0x353a38));
+  grip.position.set(0,-.2,-.22);grip.rotation.x=-.18;rifle.add(grip);
+  const magazine=new THREE.Mesh(new THREE.BoxGeometry(.13,.34,.19),black);magazine.position.set(0,-.22,-.34);magazine.rotation.x=-.12;rifle.add(magazine);
+  const handguard=new THREE.Mesh(new THREE.BoxGeometry(.145,.13,.48),black);handguard.position.set(0,.005,-.83);rifle.add(handguard);
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(.12,.035,.58),dark);rail.position.set(0,.115,-.66);rifle.add(rail);
 
   // Small side bolt handle; it cycles after each shot for a tactile rifle action.
   boltHandle = new THREE.Group();
@@ -1028,7 +1029,7 @@ function createRifle() {
 
   if(activeWeapon==='pistol'){
     stock.scale.set(.72,.75,.62);barrel.scale.set(.68,.72,.55);
-    scopeBody.visible=false;
+    scopeBody.visible=false;magazine.scale.set(.8,.8,.8);handguard.visible=false;rail.visible=false;
     for(const child of rifle.children)if(child.geometry?.type==='TorusGeometry')child.visible=false;
     muzzle.position.z=-1.03;muzzleFlash.position.z=-1.2;
   }else if(activeWeapon==='rifle'){
@@ -1036,7 +1037,7 @@ function createRifle() {
     scopeBody.scale.set(1,.75,1.15);muzzle.position.z=-1.5;muzzleFlash.position.z=-1.68;
   }else if(activeWeapon==='shotgun'){
     stock.material.color.setHex(0x654b32);barrel.scale.set(1.25,1.15,.9);
-    scopeBody.visible=false;
+    scopeBody.visible=false;magazine.visible=false;rail.visible=false;handguard.scale.set(1.35,1.25,1.35);
     for(const child of rifle.children)if(child.geometry?.type==='TorusGeometry')child.visible=false;
     muzzle.position.z=-1.38;muzzleFlash.position.z=-1.58;
   }
@@ -1188,7 +1189,7 @@ function playHitSound(headshot = false) {
   }
 }
 
-function playShotSound() {
+function playShotSound(weaponId = activeWeapon) {
   try {
     ensureAudioContext();
     const now = audioContext.currentTime;
@@ -1206,10 +1207,10 @@ function playShotSound() {
     const crackGain = audioContext.createGain();
     crack.buffer = buffer;
     crackFilter.type = 'bandpass';
-    crackFilter.frequency.value = 1250;
-    crackFilter.Q.value = .7;
-    crackGain.gain.setValueAtTime(.0001, now);
-    crackGain.gain.exponentialRampToValueAtTime(.2, now + .003);
+    const p={sniper:[760,.25,78,.42,.25],rifle:[1450,.17,118,.25,.17],pistol:[2050,.13,155,.17,.12],shotgun:[520,.3,58,.48,.3]}[weaponId]||[1250,.2,105,.34,.22];
+    crackFilter.frequency.value=p[0];crackFilter.Q.value=weaponId==='pistol'?1.15:.7;
+    crackGain.gain.setValueAtTime(.0001,now);
+    crackGain.gain.exponentialRampToValueAtTime(p[1],now+.003);
     crackGain.gain.exponentialRampToValueAtTime(.0001, now + .12);
     crack.connect(crackFilter).connect(crackGain).connect(audioContext.destination);
     crack.start(now);
@@ -1219,16 +1220,16 @@ function playShotSound() {
     const lowpass = audioContext.createBiquadFilter();
     const bodyGain = audioContext.createGain();
     oscillator.type = 'sawtooth';
-    oscillator.frequency.setValueAtTime(105, now);
-    oscillator.frequency.exponentialRampToValueAtTime(34, now + .24);
+    oscillator.frequency.setValueAtTime(p[2],now);
+    oscillator.frequency.exponentialRampToValueAtTime(p[2]*.32,now+p[3]);
     lowpass.type = 'lowpass';
     lowpass.frequency.value = 440;
     bodyGain.gain.setValueAtTime(.0001, now);
-    bodyGain.gain.exponentialRampToValueAtTime(.22, now + .009);
-    bodyGain.gain.exponentialRampToValueAtTime(.0001, now + .34);
+    bodyGain.gain.exponentialRampToValueAtTime(p[4],now+.009);
+    bodyGain.gain.exponentialRampToValueAtTime(.0001,now+p[3]+.1);
     oscillator.connect(lowpass).connect(bodyGain).connect(audioContext.destination);
     oscillator.start(now);
-    oscillator.stop(now + .36);
+    oscillator.stop(now+p[3]+.12);
   } catch (error) {
     // Audio is optional; gameplay remains available if the browser blocks it.
   }
@@ -1491,7 +1492,7 @@ function updateGameSystems(delta) {
   if (systemsHudClock >= .2) { systemsHudClock = 0; updateSystemsHud(); updateModeHud(); }
 }
 
-function updateWeaponHud(){ const w=WEAPONS[activeWeapon]; ammoLabel.textContent=ammo+' / '+w.magazine; modeLabel.textContent=scoped?('SCOPED · '+scopeZoom+'° · '+w.name):w.name;
+function updateWeaponHud(){ const w=WEAPONS[activeWeapon]; ammoLabel.textContent=ammo+' / '+w.magazine+' · RESERVE '+weaponAmmo[activeWeapon]; modeLabel.textContent=scoped?('SCOPED · '+scopeZoom+'° · '+w.name):w.name;
   const label=document.querySelector('#weapon-label'); if(label)label.textContent=w.name+' · '+AMMO_TYPES[activeAmmo].label; }
 function switchWeapon(id){ if(!WEAPONS[id]||id===activeWeapon||reloadTimer>0)return; weaponAmmo[activeWeapon]=ammo; activeWeapon=id; ammo=weaponAmmo[id]; scopeZoom=WEAPONS[id].zoom; setScope(false); createRifle(); statusLabel.textContent='EQUIPPED '+WEAPONS[id].name; updateWeaponHud(); }
 function setScope(value) {
@@ -1513,7 +1514,7 @@ function fire(){
   lastShotAt=now;ammo--;weaponAmmo[activeWeapon]=ammo;shotsFired++;updateAmmo();updateStats();
   recoil=w.recoil;boltCycle=1;
   if(muzzleFlash){muzzleFlash.visible=true;window.setTimeout(()=>{if(muzzleFlash)muzzleFlash.visible=false;},65);}
-  playShotSound();ejectShellCasing();
+  playShotSound(activeWeapon);ejectShellCasing();
 
   // Shoot through the exact centre of the rendered camera view. Scoped sniper
   // shots are true centre hitscan; spread is applied in camera-space only to
@@ -1544,6 +1545,10 @@ function fire(){
   raycaster.far=180;
   hits.sort((x,y)=>x.distance-y.distance);
   const firstHit=hits[0];
+  const worldObjects=scene.children.filter(o=>o!==camera&&!targets.includes(o)&&!vehicles.includes(o)&&o!==positionRig);
+  raycaster.set(origin,base);raycaster.far=w.range;
+  const obstruction=raycaster.intersectObjects(worldObjects,true)[0];
+  if(obstruction&&(!firstHit||obstruction.distance<firstHit.distance-.08)){showBulletTrail(obstruction.point);alertNearbyPedestrians(origin);statusLabel.textContent='ROUND STOPPED · COVER';return;}
   showBulletTrail(firstHit?firstHit.point:origin.clone().addScaledVector(base,w.range));
   alertNearbyPedestrians(origin);
 
@@ -1678,8 +1683,10 @@ function animate() {
       const idleSway = Math.sin(clock.elapsedTime * 1.6) * weaponSway;
       rifle.position.x = .43 + Math.sin(clock.elapsedTime * 1.15) * weaponSway * .55;
       rifle.position.y = -.36 + Math.sin(clock.elapsedTime * 1.9 + .8) * weaponSway * .7;
-      rifle.position.z = -.62 + recoil + idleSway;
-      rifle.rotation.x = -.025 + recoil * .32;
+      const reloadBlend=reloadTimer>0?Math.sin(Math.min(1,reloadTimer/WEAPONS[activeWeapon].reload)*Math.PI):0;
+      rifle.position.z=-.62+recoil+idleSway+reloadBlend*.13;
+      rifle.position.y=-.36+Math.sin(clock.elapsedTime*1.9+.8)*weaponSway*.7-reloadBlend*.2;
+      rifle.rotation.x=-.025+recoil*.32+reloadBlend*.32;
       rifle.rotation.y = Math.sin(clock.elapsedTime * 1.15) * weaponSway * .7;
       boltCycle = Math.max(0, boltCycle - delta * 5.5);
       if (boltHandle) {
