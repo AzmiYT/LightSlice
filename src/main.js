@@ -910,7 +910,8 @@ function createTarget(x, z, direction, speed) {
 function createTargets() {
   for (let i = 0; i < qualitySettings.targets; i++) {
     const side = Math.random() > .5 ? 1 : -1;
-    const x = (Math.random()-.5)*78;
+    // Keep pedestrians inside the open central avenue so side-block buildings never hide targets.
+    const x = (Math.random()-.5)*15;
     const z = -16 - Math.random()*132;
     createTarget(x, z, side * (Math.random() > .5 ? 1 : -1), .7 + Math.random() * .65);
   }
@@ -1519,7 +1520,7 @@ function fire(){
     scored+=points;
     window.setTimeout(()=>{target.visible=false;},620);
     window.setTimeout(()=>{
-      target.position.set((Math.random()>.5?1:-1)*(10+Math.random()*3),-1,-18-Math.random()*95);
+      target.position.set((Math.random()-.5)*14,-1,-18-Math.random()*95);
       target.rotation.set(0,0,0);
       for(const limb of target.userData.limbs)limb.rotation.set(0,0,0);
       target.userData.phase=Math.random()*6;
@@ -1673,8 +1674,8 @@ function animate() {
         continue;
       }
       target.position.x += target.userData.direction * target.userData.speed * delta;
-      target.position.x = THREE.MathUtils.clamp(target.position.x, -48, 48);
-      if (Math.abs(target.position.x) >= 47.5) target.userData.direction *= -1;
+      target.position.x = THREE.MathUtils.clamp(target.position.x, -7.5, 7.5);
+      if (Math.abs(target.position.x) >= 7.45) target.userData.direction *= -1;
       target.rotation.y = target.userData.direction > 0 ? Math.PI / 2 : -Math.PI / 2;
       target.position.y = -1 + Math.sin(clock.elapsedTime * 5 + target.userData.phase) * .035;
       const stride = Math.sin(clock.elapsedTime * target.userData.speed * 7 + target.userData.phase) * .48;
