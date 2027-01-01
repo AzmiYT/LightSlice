@@ -118,3 +118,12 @@ This remains an evolving browser prototype. The revamp has been committed to the
 - The new props are placed outside the central pedestrian and vehicle corridor to preserve the main road sightline.
 - Updated the front-menu build label to Overhaul 01.
 - The scene remains procedural and should be visually checked in a live browser for prop placement, sightlines and performance on each graphics preset.
+
+
+## Overhaul 02 — combat feel foundation
+
+- First-person weapon silhouettes now include additional receiver, magazine, handguard and rail details, with weapon-specific visibility and proportions.
+- Weapon reports now use separate synthesized sound profiles for the M700, AR-15, pistol and pump shotgun rather than one shared rifle sound.
+- Reloading now has a visible weapon dip and return animation, and the HUD displays the active weapon's reserve count.
+- Hitscan rounds now test world geometry and stop at nearer cover instead of passing through buildings and props.
+- JavaScript syntax was checked after the changes. A live browser playtest is still required to validate the new weapon visuals, audio balance and cover interactions.
