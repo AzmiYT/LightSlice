@@ -110,3 +110,11 @@ Playable browser prototype. The environments, NPC models, sound design and gamep
 The current visual pass refreshes the main menu, loading screen, HUD, contract panel and results screen with a darker urban-operations art direction. The city layout has also been opened up around the central avenue: the central road is wider, buildings no longer occupy the two plots immediately beside the main shooting corridor, and starting camera angles have been adjusted to favor a clearer street view.
 
 This remains an evolving browser prototype. The revamp has been committed to the default branch, but a live browser playtest is still required to validate camera sightlines, map readability, performance and weapon feel across all four shooting positions.
+
+
+## Overhaul 01 — city atmosphere pass
+
+- Added a consistent street-furniture pass across all districts: roadside trees, streetlights, illuminated lamp heads and traffic-signal assemblies at major crossings.
+- The new props are placed outside the central pedestrian and vehicle corridor to preserve the main road sightline.
+- Updated the front-menu build label to Overhaul 01.
+- The scene remains procedural and should be visually checked in a live browser for prop placement, sightlines and performance on each graphics preset.
