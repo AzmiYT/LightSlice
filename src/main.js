@@ -894,12 +894,14 @@ function createTraffic() {
     roof.position.set(0, 1.49, -.12);
     vehicle.add(roof);
 
+    const wheels=[];
     for (const x of [-.91, .91]) {
       for (const z of [-1.12, 1.12]) {
         const wheel = new THREE.Mesh(new THREE.CylinderGeometry(.31, .31, .16, 12), tireMaterial);
         wheel.rotation.z = Math.PI / 2;
         wheel.position.set(x, .38, z);
         vehicle.add(wheel);
+        wheels.push(wheel);
       }
     }
 
@@ -916,7 +918,7 @@ function createTraffic() {
     const direction = i % 2 === 0 ? -1 : 1;
     vehicle.position.set(lane, -1, -12 - i * 24);
     vehicle.rotation.y = direction > 0 ? Math.PI : 0;
-    vehicle.userData = { speed: 8 + (i % 3) * 1.7, direction };
+    vehicle.userData = { speed: 8 + (i % 3) * 1.7, direction, wheels, travelPhase: Math.random()*Math.PI*2 };
     createTyreSpray(vehicle);
     scene.add(vehicle);
     vehicles.push(vehicle);
@@ -1807,9 +1809,13 @@ function animate() {
 
     updateTyreSpray(delta);
     for (const vehicle of vehicles) {
-      vehicle.position.z += vehicle.userData.direction * vehicle.userData.speed * delta;
-      if (vehicle.position.z < -145) vehicle.position.z = -8 - Math.random() * 18;
-      if (vehicle.position.z > -6) vehicle.position.z = -138 - Math.random() * 18;
+      const travel=vehicle.userData.direction*vehicle.userData.speed*delta;
+      vehicle.position.z+=travel;
+      for(const wheel of vehicle.userData.wheels||[])wheel.rotation.x+=travel/.31;
+      vehicle.userData.travelPhase+=delta*2.2;
+      vehicle.position.y=-1+Math.sin(vehicle.userData.travelPhase)*.012;
+      if(vehicle.position.z<-145)vehicle.position.z=-8-Math.random()*18;
+      if(vehicle.position.z>-6)vehicle.position.z=-138-Math.random()*18;
     }
 
     for (const target of targets) {
