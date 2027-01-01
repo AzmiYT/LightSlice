@@ -186,6 +186,7 @@ function createCity(mapId = 'rainy-city') {
 
   createStreetDetails();
   createMapLandmarks(mapId);
+  createDistrictLayout(mapId);
   createCityGrid(mapId);
   createStreetFurniture(mapId);
   createWorldProps(mapId);
@@ -475,6 +476,82 @@ function createMapLandmarks(mapId) {
     }
   }
 }
+function createDistrictLayout(mapId) {
+  const box=(x,y,z,w,h,d,color,metalness=.08)=>{
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.78,metalness}));
+    mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh;
+  };
+  const cylinder=(x,y,z,r,h,color,metalness=.2)=>{
+    const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,12),new THREE.MeshStandardMaterial({color,roughness:.62,metalness}));
+    mesh.position.set(x,y,z);mesh.castShadow=true;scene.add(mesh);return mesh;
+  };
+  if(mapId==='industrial-zone'){
+    // Freight yard: paired tracks, sleepers, cargo stacks and a loading gantry.
+    for(const x of [-34,-30]){
+      box(x,-.78,-83,.16,.12,112,0x5b6262,.65);
+      for(let z=-136;z<-28;z+=3.2)box(x,-.86,z,2.2,.12,.55,0x51473b);
+    }
+    for(let i=0;i<7;i++){
+      const x=-40+(i%3)*4.2,z=-48-Math.floor(i/3)*26,h=2.2+(i%3)*.7;
+      const color=[0x8b573d,0x596c70,0x9a7548][i%3];
+      box(x,h/2,z,3.8,h,7.5,color,.35);
+      for(let y=.45;y<h;y+=.55)box(x,y,z+3.82,3.5,.045,.04,0x2d3739,.5);
+    }
+    for(const z of [-44,-104]){
+      for(const x of [-42,-20])cylinder(x,7,z,.28,14,0x4a5557,.65);
+      box(-31,14,z,22,.5,.55,0xb66c3e,.55);
+      box(-31,8,z,22,.22,.28,0x7d8581,.5);
+      for(let x=-40;x<=-22;x+=3)box(x,11,z,.1,5,.1,0x6b7775,.65);
+    }
+    // Hazard-striped yard barrier, deliberately outside the pedestrian avenue.
+    for(let i=0;i<12;i++)box(-20.5,.7,-32-i*3,.16,1.4,1.2,i%2?0xd19b43:0x303638,.2);
+  }else if(mapId==='coastal-district'){
+    // A marina-side promenade with mooring posts, a ticket kiosk and low pier sheds.
+    box(42,-.55,-76,13,.42,118,0x967653);
+    for(const z of [-126,-108,-90,-72,-54,-36]){
+      for(const x of [36.2,47.8]){
+        cylinder(x,.28,z,.16,.56,0x5d5142);
+        cylinder(x,.62,z,.09,.2,0xc7ad7c,.45);
+      }
+      box(42,.02,z,11.5,.08,.16,0xb99a70);
+    }
+    box(34,1.25,-34,5,2.5,4.5,0x547c80,.2);
+    box(34,2.58,-34,5.2,.16,4.7,0xd8c49a);
+    box(34,1.4,-31.68,3.1,1.4,.06,0x244047,.25);
+    for(const z of [-52,-92,-132]){
+      box(50,.45,z,4.5,.9,7,0xe3d7bd);
+      box(50,1.12,z,4.8,.16,7.3,0x477b89,.2);
+      for(const x of [48.2,51.8])cylinder(x,1.45,z,.07,.7,0xe8dfca,.5);
+    }
+    // Buoy lights give the water edge a readable night-time silhouette.
+    for(const z of [-42,-72,-102,-132]){
+      cylinder(58,.5,z,.18,1,0xd8c18c);
+      const glow=new THREE.Mesh(new THREE.SphereGeometry(.22,8,8),new THREE.MeshBasicMaterial({color:0xffd78a}));
+      glow.position.set(58,1.15,z);scene.add(glow);
+    }
+  }else{
+    // Downtown civic square: raised planter islands, a transit shelter and a clock plaza.
+    for(const z of [-46,-86,-126]){
+      box(31,.12,z,13,.24,8,0x777e78);
+      for(const x of [26,36]){
+        box(x,.62,z,2.6,1.0,2.6,0x4b6557);
+        cylinder(x,.95,z,.65,.55,0x617f62);
+      }
+      box(31,1.6,z+5.4,7,.12,.12,0x536b70,.55);
+      for(const x of [27.7,34.3])box(x,.95,z+5.4,.12,1.3,.12,0x46575b,.5);
+    }
+    // A small glass-sided tram stop anchors the far sidewalk.
+    box(-31,1.15,-60,8,2.3,3.2,0x527078,.35);
+    box(-31,2.38,-60,8.3,.16,3.5,0x354448,.45);
+    box(-31,.92,-58.36,7.4,1.65,.05,0x9bb8b8,.2);
+    box(-31,.92,-61.64,7.4,1.65,.05,0x9bb8b8,.2);
+    for(const x of [-34.6,-27.4])box(x,1.2,-60,.12,2.4,.12,0x39484b,.6);
+    box(31,3.5,-112,9,7,9,0x69777a);
+    box(31,7.1,-112,9.4,.22,9.4,0x3e5055,.45);
+    for(const x of [27.5,34.5])box(x,4.5,-107.35,.12,2,.12,0xe4c987,.2);
+  }
+}
+
 function createPuddles() {
   const puddleMaterial = new THREE.MeshStandardMaterial({
     color: 0x8ca9ad, roughness: .12, metalness: .28,
