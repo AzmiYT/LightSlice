@@ -903,7 +903,10 @@ function createTarget(x, z, direction, speed) {
     direction, speed, originX: x, hit: false, phase: Math.random() * 6,
     pauseTimer: Math.random() * 1.4,
     lookPhase: Math.random() * Math.PI * 2,
+    panicTimer: 0,
+    panicDirection: direction,
     head,
+    body,
     limbs: [leftLeg, rightLeg, leftArm, rightArm]
   };
   scene.add(group);
@@ -1215,6 +1218,20 @@ function createHitEffect(point, headshot = false) {
   }
 }
 
+function alertNearbyPedestrians(origin) {
+  for (const target of targets) {
+    if (target.userData.hit) continue;
+    const distance = target.position.distanceTo(origin);
+    if (distance > 34) continue;
+    const data = target.userData;
+    data.panicTimer = 1.8 + Math.random() * 1.4;
+    data.panicDirection = target.position.x >= origin.x ? 1 : -1;
+    data.direction = data.panicDirection;
+    data.pauseTimer = 0;
+    if (data.head) data.head.rotation.x = -.12;
+  }
+}
+
 function updateHitEffects(delta) {
   for (let i = hitEffects.length - 1; i >= 0; i--) {
     const effect = hitEffects[i];
@@ -1491,6 +1508,7 @@ function fire(){
   hits.sort((x,y)=>x.distance-y.distance);
   const firstHit=hits[0];
   showBulletTrail(firstHit?firstHit.point:origin.clone().addScaledVector(base,w.range));
+  alertNearbyPedestrians(origin);
 
   const processed=new Set();
   let scored=0;
@@ -1528,6 +1546,9 @@ function fire(){
       for(const limb of target.userData.limbs)limb.rotation.set(0,0,0);
       target.userData.phase=Math.random()*6;
       target.userData.direction=Math.random()>.5?1:-1;
+      target.userData.panicTimer=0;
+      target.userData.head.rotation.set(0,0,0);
+      target.userData.body.rotation.set(0,0,0);
       target.userData.hit=false;
       target.visible=true;
     },2200);
@@ -1674,18 +1695,24 @@ function animate() {
       if (target.userData.hit) {
         const hitAge = (performance.now() - target.userData.hitAt) / 1000;
         const reaction = THREE.MathUtils.clamp(hitAge / .62, 0, 1);
-        target.rotation.z = target.userData.hitDirection * Math.sin(reaction * Math.PI * .5) * .72;
+        target.rotation.z = target.userData.hitDirection * Math.sin(reaction * Math.PI * .5) * .92;
+        target.rotation.x = -.12 * Math.sin(reaction * Math.PI);
         target.position.y = -1 - reaction * .58;
         const [hitLeftLeg, hitRightLeg, hitLeftArm, hitRightArm] = target.userData.limbs;
         hitLeftArm.rotation.x = -.9 * reaction;
         hitRightArm.rotation.x = -.9 * reaction;
+        hitLeftLeg.rotation.x = .22 * reaction;
+        hitRightLeg.rotation.x = -.22 * reaction;
+        if (target.userData.head) target.userData.head.rotation.z = target.userData.hitDirection * .18 * reaction;
         continue;
       }
       const data = target.userData;
+      data.panicTimer = Math.max(0, (data.panicTimer || 0) - delta);
       data.pauseTimer = Math.max(0, data.pauseTimer - delta);
-      const walking = data.pauseTimer <= 0;
+      const panicking = data.panicTimer > 0;
+      const walking = panicking || data.pauseTimer <= 0;
       if (walking) {
-        target.position.x += data.direction * data.speed * delta;
+        target.position.x += data.direction * data.speed * (panicking ? 2.25 : 1) * delta;
         target.position.x = THREE.MathUtils.clamp(target.position.x, -7.5, 7.5);
         if (Math.abs(target.position.x) >= 7.45) {
           data.direction *= -1;
