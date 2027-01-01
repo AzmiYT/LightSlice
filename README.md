@@ -144,3 +144,11 @@ This remains an evolving browser prototype. The revamp has been committed to the
 - Cars have a subtle suspension/body movement so traffic feels less like rigid boxes sliding along the road.
 - Traffic motion remains delta-time based and uses the existing small vehicle pool to avoid creating new objects during gameplay.
 - JavaScript syntax check passed. Live browser testing is still needed to assess the visual result and frame pacing.
+
+
+## Overhaul 05 — district atmosphere
+
+- Industrial Zone now has lightweight animated smoke drifting from its industrial skyline.
+- Coastal District has subtle animated water-surface ripples along the waterfront.
+- Effects use small point sets and update existing buffers rather than spawning meshes during gameplay.
+- JavaScript syntax check passed; visual tuning still needs live browser testing.
