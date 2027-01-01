@@ -192,6 +192,7 @@ function createCity(mapId = 'rainy-city') {
   createWorldProps(mapId);
   createTraffic();
   createRain();
+  createDistrictAtmosphere(mapId);
 
   const windowGeometry = new THREE.BoxGeometry(.85, 1.25, .045);
   const windowMaterial = new THREE.MeshStandardMaterial({ color: 0x263b43, emissive: 0x6e827e, emissiveIntensity: .12, roughness: .38, metalness: .22 });
@@ -550,6 +551,70 @@ function createDistrictLayout(mapId) {
     box(31,7.1,-112,9.4,.22,9.4,0x3e5055,.45);
     for(const x of [27.5,34.5])box(x,4.5,-107.35,.12,2,.12,0xe4c987,.2);
   }
+}
+
+let districtAtmosphere = null;
+function createDistrictAtmosphere(mapId) {
+  districtAtmosphere = null;
+  if (mapId === 'industrial-zone') {
+    const count = qualityLevel === 'low' ? 18 : qualityLevel === 'medium' ? 32 : 48;
+    const positions = new Float32Array(count * 3);
+    const drift = new Float32Array(count * 3);
+    const life = new Float32Array(count);
+    const origins = [];
+    for (const x of [-24, 24]) for (const z of [-52, -112]) origins.push(new THREE.Vector3(x, 7, z));
+    for (let i = 0; i < count; i++) {
+      const origin = origins[i % origins.length];
+      positions[i*3] = origin.x + (Math.random()-.5)*1.2;
+      positions[i*3+1] = origin.y + Math.random()*8;
+      positions[i*3+2] = origin.z + (Math.random()-.5)*1.2;
+      drift[i*3] = (Math.random()-.5)*.32;
+      drift[i*3+1] = .45 + Math.random()*.5;
+      drift[i*3+2] = (Math.random()-.5)*.28;
+      life[i] = Math.random();
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions,3));
+    const material = new THREE.PointsMaterial({color:0x777b78,size:1.05,transparent:true,opacity:.2,depthWrite:false,sizeAttenuation:true});
+    const smoke = new THREE.Points(geometry,material);
+    smoke.frustumCulled=false;
+    scene.add(smoke);
+    districtAtmosphere = {kind:'smoke',positions,drift,life,geometry,origins};
+  } else if (mapId === 'coastal-district') {
+    const count = 14, positions = new Float32Array(count*3), phase = new Float32Array(count);
+    for(let i=0;i<count;i++){positions[i*3]=48+(i%4)*4;positions[i*3+1]=-.88;positions[i*3+2]=-18-Math.floor(i/4)*31;phase[i]=Math.random()*Math.PI*2;}
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
+    const ripples=new THREE.Points(geometry,new THREE.PointsMaterial({color:0xc1d9d5,size:.18,transparent:true,opacity:.38,depthWrite:false}));
+    ripples.frustumCulled=false;scene.add(ripples);
+    districtAtmosphere={kind:'ripples',positions,phase,geometry};
+  }
+}
+function updateDistrictAtmosphere(delta) {
+  if(!districtAtmosphere)return;
+  const a=districtAtmosphere;
+  if(a.kind==='smoke'){
+    for(let i=0;i<a.life.length;i++){
+      a.life[i]+=delta*.12;
+      const o=i*3;
+      a.positions[o]+=a.drift[o]*delta;
+      a.positions[o+1]+=a.drift[o+1]*delta;
+      a.positions[o+2]+=a.drift[o+2]*delta;
+      if(a.life[i]>=1){
+        const origin=a.origins[i%a.origins.length];
+        a.positions[o]=origin.x+(Math.random()-.5)*1.2;
+        a.positions[o+1]=origin.y;
+        a.positions[o+2]=origin.z+(Math.random()-.5)*1.2;
+        a.life[i]=0;
+      }
+    }
+  }else{
+    for(let i=0;i<a.phase.length;i++){
+      a.phase[i]+=delta*.8;
+      a.positions[i*3+1]=-.9+Math.sin(a.phase[i])*.035;
+    }
+  }
+  a.geometry.attributes.position.needsUpdate=true;
 }
 
 function createPuddles() {
@@ -1718,6 +1783,7 @@ function animate() {
   const delta = Math.min(clock.getDelta(), .05);
 
   updateRain(delta);
+  updateDistrictAtmosphere(delta);
   updateLightning();
   updateWindGust(delta);
   if (started) {
