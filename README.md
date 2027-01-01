@@ -136,3 +136,11 @@ This remains an evolving browser prototype. The revamp has been committed to the
 - Rainy Downtown now has a civic square with raised planters, a glass-sided transit shelter and a clock-plaza structure.
 - The new district pieces are placed outside the central pedestrian shooting corridor; live browser checks are still needed for final composition, sightlines and performance.
 - JavaScript syntax check passed after the layout changes.
+
+
+## Overhaul 04 — traffic motion polish
+
+- Vehicle wheels now rotate in sync with each car's movement.
+- Cars have a subtle suspension/body movement so traffic feels less like rigid boxes sliding along the road.
+- Traffic motion remains delta-time based and uses the existing small vehicle pool to avoid creating new objects during gameplay.
+- JavaScript syntax check passed. Live browser testing is still needed to assess the visual result and frame pacing.
