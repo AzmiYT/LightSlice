@@ -187,6 +187,7 @@ function createCity(mapId = 'rainy-city') {
   createStreetDetails();
   createMapLandmarks(mapId);
   createCityGrid(mapId);
+  createStreetFurniture(mapId);
   createWorldProps(mapId);
   createTraffic();
   createRain();
@@ -279,6 +280,42 @@ function rebuildSelectedMap(mapId) {
   loading.style.display = 'none';
 }
 
+
+function createStreetFurniture(mapId) {
+  const metal = new THREE.MeshStandardMaterial({ color: mapId === 'industrial-zone' ? 0x6b716e : 0x46565a, metalness: .55, roughness: .48 });
+  const warm = new THREE.MeshStandardMaterial({ color: 0xffd79a, emissive: 0xffb85a, emissiveIntensity: .8 });
+  const red = new THREE.MeshStandardMaterial({ color: 0xb7473e, emissive: 0x5b1712, emissiveIntensity: .35 });
+  const amber = new THREE.MeshBasicMaterial({ color: 0xe5ad45 });
+  const concrete = new THREE.MeshStandardMaterial({ color: 0x777d79, roughness: .9 });
+  const green = new THREE.MeshStandardMaterial({ color: mapId === 'coastal-district' ? 0x477d65 : 0x536b55, roughness: .95 });
+  for (const side of [-1, 1]) {
+    for (let z = -24; z > -145; z -= 28) {
+      const x = side * 10.2;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,5.2,8),metal);
+      pole.position.set(x,1.6,z);scene.add(pole);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(.9,.09,.09),metal);
+      arm.position.set(x-side*.38,4.12,z);scene.add(arm);
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(.42,.13,.34),warm);
+      lamp.position.set(x-side*.75,4.05,z);scene.add(lamp);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.12,.2,2.5,7),createMaterial(0x69513b));
+      trunk.position.set(side*10.4,.25,z-7);scene.add(trunk);
+      const crown = new THREE.Mesh(new THREE.SphereGeometry(1.15,8,7),green);
+      crown.scale.set(1.05,1.25,.95);crown.position.set(side*10.4,2,z-7);scene.add(crown);
+    }
+  }
+  for (const z of [-20,-56,-92,-128]) {
+    for (const x of [-7.3,7.3]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,4.1,8),metal);
+      post.position.set(x,1.05,z-5.2);scene.add(post);
+      const housing = new THREE.Mesh(new THREE.BoxGeometry(.38,1.05,.32),metal);
+      housing.position.set(x,3.1,z-5.2);scene.add(housing);
+      for (let i=0;i<3;i++) {
+        const lens = new THREE.Mesh(new THREE.SphereGeometry(.105,8,8),i===0?red:i===1?amber:warm);
+        lens.position.set(x,3.42-i*.32,z-5.02);scene.add(lens);
+      }
+    }
+  }
+}
 
 function createCityGrid(mapId){
  const asphalt=new THREE.MeshStandardMaterial({color:mapId==='coastal-district'?0x303d40:0x252d31,roughness:.82}),paint=createMaterial(0xd1c7a6);
