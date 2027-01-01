@@ -127,3 +127,12 @@ This remains an evolving browser prototype. The revamp has been committed to the
 - Reloading now has a visible weapon dip and return animation, and the HUD displays the active weapon's reserve count.
 - Hitscan rounds now test world geometry and stop at nearer cover instead of passing through buildings and props.
 - JavaScript syntax was checked after the changes. A live browser playtest is still required to validate the new weapon visuals, audio balance and cover interactions.
+
+
+## Overhaul 03 — district layout pass
+
+- Industrial Zone now has a freight-yard identity with paired rail lines, sleepers, stacked cargo, gantry loading frames and a hazard barrier.
+- Coastal District now has a marina promenade with mooring posts, pier-side sheds and buoy lights along the water edge.
+- Rainy Downtown now has a civic square with raised planters, a glass-sided transit shelter and a clock-plaza structure.
+- The new district pieces are placed outside the central pedestrian shooting corridor; live browser checks are still needed for final composition, sightlines and performance.
+- JavaScript syntax check passed after the layout changes.
