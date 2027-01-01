@@ -242,6 +242,44 @@ function createCity(mapId = 'rainy-city') {
 
 
 
+function rebuildSelectedMap(mapId) {
+  // Recreate the world when the location changes. The old implementation only
+  // refreshed menu records, leaving the original district rendered underneath.
+  if (renderer) {
+    if (renderer.domElement?.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement);
+    renderer.dispose();
+    renderer = null;
+  }
+  if (scene) {
+    scene.traverse(object => {
+      if (object.geometry) object.geometry.dispose();
+      if (object.material) {
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        for (const material of materials) material.dispose();
+      }
+    });
+  }
+  targets.length = 0;
+  vehicles.length = 0;
+  shellCasings.length = 0;
+  hitEffects.length = 0;
+  positionRig = null;
+  helicopterRotor = null;
+  rifle = null;
+  muzzleFlash = null;
+  boltHandle = null;
+  scoped = false;
+  scopeOverlay.style.display = 'none';
+  crosshair.style.display = 'none';
+  createCity(mapId);
+  if (graphicsSelect) {
+    qualityLevel = graphicsSelect.value;
+    qualitySettings = QUALITY_PRESETS[qualityLevel] || QUALITY_PRESETS.medium;
+  }
+  loading.style.display = 'none';
+}
+
+
 function createCityGrid(mapId){
  const asphalt=new THREE.MeshStandardMaterial({color:mapId==='coastal-district'?0x303d40:0x252d31,roughness:.82}),paint=createMaterial(0xd1c7a6);
  const avenueXs=[-48,-24,0,24,48],crossingZs=[-20,-56,-92,-128];
@@ -1655,7 +1693,7 @@ endSessionButton.addEventListener('click', endSession);
 replayButton.addEventListener('click', () => window.location.reload());
 if(modeSelect)modeSelect.addEventListener('change',()=>{refreshModeDescription();refreshMenuProfile();});
 if(difficultySelect)difficultySelect.addEventListener('change',refreshMenuProfile);
-if(mapSelect)mapSelect.addEventListener('change',refreshMenuProfile);
+if(mapSelect)mapSelect.addEventListener('change',()=>{refreshMenuProfile();if(!started)rebuildSelectedMap(mapSelect.value);});
 if(positionSelect)positionSelect.addEventListener('change',()=>{selectedPosition=positionSelect.value;createShootingPosition(selectedPosition);});
 refreshModeDescription();refreshMenuProfile();
 
