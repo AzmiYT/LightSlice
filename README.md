@@ -67,6 +67,13 @@ Then open http://localhost:8000.
 Playable browser prototype. The environments, NPC models, sound design and gameplay feedback are being iterated. Browser compatibility and performance still need hands-on testing across devices.
 
 
+### Field Build 03 — movement and weapon feel
+
+- Pedestrians now pause briefly at the edges of their walking path, turn their heads and resume walking instead of constantly reversing direction.
+- Arm and leg movement blends smoothly between walking and idle states.
+- The first-person weapon now has restrained idle sway and a visible recoil response.
+- Location selection rebuilds the selected district, and pedestrians remain within the open central street corridor.
+
 ### Latest environment and pedestrian polish
 
 - Added distinct location landmarks: a downtown clock tower, industrial gantry cranes and pipework, and a coastal boardwalk with boats.
