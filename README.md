@@ -48,3 +48,11 @@ Controls: Shift sprint, Ctrl crouch, Space jump.
 - Added persistent local high-score tracking.
 - Added confirmed elimination count to operation results.
 - Added weather toggle and clearer control hints.
+
+### Release wave: open-world systems
+- Added enter/exit vehicle interactions, steering, acceleration, reverse, braking and handbrake.
+- Added vehicle collision response, occupied-vehicle camera follow, headlights and horn.
+- Added collectible intel and medkit pickups.
+- Added kill-combo score bonuses and contract milestone counters.
+- Added a dynamic day/night lighting cycle with a pause toggle.
+- Added proximity interaction prompts and persistent lifetime elimination and milestone totals.
