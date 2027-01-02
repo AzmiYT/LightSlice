@@ -56,3 +56,11 @@ Controls: Shift sprint, Ctrl crouch, Space jump.
 - Added kill-combo score bonuses and contract milestone counters.
 - Added a dynamic day/night lighting cycle with a pause toggle.
 - Added proximity interaction prompts and persistent lifetime elimination and milestone totals.
+
+### Release wave: law, danger and mission systems
+- Added a five-level wanted system with escalating police dispatch and pursuit pressure.
+- Added police vehicle pursuit, emergency light effects, player damage and recovery.
+- Added a contract objective tracker and elimination progress.
+- Added procedural ambient street furniture and additional lighting.
+- Added procedural Web Audio weapon and reload feedback.
+- Added wanted-level, health and objective HUD indicators.
