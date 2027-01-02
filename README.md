@@ -18,3 +18,13 @@ A clean rebuild of the browser game, focused on a readable street-level first-pe
 - Escape — release/pause
 
 This replaces the previous rooftop shooting-gallery structure rather than extending it.
+
+## Feature development ledger
+
+### Release wave: combat feedback foundation
+- Added headshot recognition with differentiated scoring.
+- Added short-lived shot tracers and hit impact bursts.
+- Added empty-magazine feedback while retaining per-weapon reload/ammo pools.
+- Made mouse-look Euler order explicit to reduce camera orientation drift.
+
+Further releases will expand world simulation, NPC behaviour, traversal, mission variety, audio, visual effects, progression, and stability. Features are counted only when implemented and checked; fixes are tracked separately from additions.
