@@ -38,3 +38,13 @@ Further releases will expand world simulation, NPC behaviour, traversal, mission
 - Expanded walking bounds to include sidewalks while keeping the player out of buildings.
 
 Controls: Shift sprint, Ctrl crouch, Space jump.
+
+
+### Release wave: sandbox systems
+- Added toggleable rain with recycled falling droplets.
+- Added a first-person flashlight toggle.
+- Added a live minimap showing player position and living targets.
+- Added a minimap visibility toggle.
+- Added persistent local high-score tracking.
+- Added confirmed elimination count to operation results.
+- Added weather toggle and clearer control hints.
