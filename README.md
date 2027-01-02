@@ -28,3 +28,13 @@ This replaces the previous rooftop shooting-gallery structure rather than extend
 - Made mouse-look Euler order explicit to reduce camera orientation drift.
 
 Further releases will expand world simulation, NPC behaviour, traversal, mission variety, audio, visual effects, progression, and stability. Features are counted only when implemented and checked; fixes are tracked separately from additions.
+
+
+### Release wave: traversal and movement stability
+- Added sprint stamina with gradual recovery.
+- Added crouching with a lower camera height and slower movement.
+- Added jumping and gravity-based landing.
+- Added collision checks against building footprints, trees and streetlights.
+- Expanded walking bounds to include sidewalks while keeping the player out of buildings.
+
+Controls: Shift sprint, Ctrl crouch, Space jump.
